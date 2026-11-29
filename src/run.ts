@@ -111,7 +111,9 @@ export const blazorFile = (href: string): boolean =>
   /\/_framework\/[^/]+\.(?:wasm|dll|pdb|dat|blat|webcil|json|js|mjs)$/.test(URL.parse(href)?.pathname ?? '');
 
 const taped = (request: Request) =>
-  ['fetch', 'xhr'].includes(request.resourceType()) && /^https?:/.test(request.url()) && !blazorFile(request.url());
+  ['fetch', 'xhr'].includes(request.resourceType()) &&
+  /^https?:/.test(request.url()) &&
+  !(['GET', 'HEAD'].includes(request.method()) && blazorFile(request.url()));
 
 const asked = (request: Request, base: URL): Asked => ({
   method: request.method(),
