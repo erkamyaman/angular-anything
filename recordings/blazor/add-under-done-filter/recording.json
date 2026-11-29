@@ -1,0 +1,16 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "add-under-done-filter",
+  "source": "blazor",
+  "url": "http://localhost:4106/",
+  "steps": 5,
+  "frames": [
+    5,
+    4,
+    4,
+    4,
+    4
+  ],
+  "screenshotNoise": []
+}

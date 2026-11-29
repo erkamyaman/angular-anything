@@ -1,0 +1,128 @@
+@inject IJSRuntime JS
+@inject HttpClient Http
+@implements IDisposable
+
+<main class="app">
+    <h1>Tasks</h1>
+    <form class="add" aria-label="Add task" @onsubmit="Add">
+        <label for="new-task">New task</label>
+        <input @ref="input" id="new-task" name="title" type="text" required @bind="title" @bind:event="oninput" />
+        <button type="submit" class="btn btn-primary">Add</button>
+    </form>
+    <div class="filters" role="tablist" aria-label="Filter">
+        @foreach (var (value, label) in Filters)
+        {
+            <button type="button" role="tab" aria-selected="@(filter == value ? "true" : "false")" class="@(filter == value ? "tab is-active" : "tab")" @onclick="() => SelectFilter(value)">@label</button>
+        }
+    </div>
+    <ul class="tasks" aria-label="Tasks">
+        @foreach (var task in Visible)
+        {
+            <TaskRow @key="task.Id" Task="task" OnToggle="Toggle" OnDelete="Remove" />
+        }
+    </ul>
+    <p class="count" aria-live="polite">@($"{Left} {(Left == 1 ? "task" : "tasks")} left")</p>
+    <button type="button" class="btn details-toggle" aria-expanded="@(expanded ? "true" : "false")" aria-controls="details" @onclick="() => expanded = !expanded">Details</button>
+    <section id="details" class="details" hidden="@(!expanded)">
+        <p>Tasks are stored in this browser.</p>
+    </section>
+    <button type="button" class="btn load" disabled="@loading" aria-busy="@(loading ? "true" : null)" @onclick="LoadSuggestions">Load suggestions</button>
+    <ul class="suggestions" aria-label="Suggestions">
+        @foreach (var suggestion in suggestions)
+        {
+            <li @key="suggestion">@suggestion</li>
+        }
+    </ul>
+    <div class="toast" role="status">@toast</div>
+</main>
+
+@code {
+    private static readonly (string Value, string Label)[] Filters = [("all", "All"), ("active", "Active"), ("done", "Done")];
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private List<TaskItem> tasks = [];
+    private string filter = "all";
+    private bool expanded;
+    private bool loading;
+    private string[] suggestions = [];
+    private string toast = "";
+    private string title = "";
+    private ElementReference input;
+    private CancellationTokenSource? toastTimer;
+
+    private IEnumerable<TaskItem> Visible => tasks.Where(task => filter == "all" || task.Done == (filter == "done"));
+    private int Left => tasks.Count(task => !task.Done);
+
+    protected override void OnInitialized()
+    {
+        var stored = ((IJSInProcessRuntime)JS).Invoke<string?>("localStorage.getItem", "tasks");
+        tasks = stored is null
+            ? [new TaskItem(1, "Buy milk", false), new TaskItem(2, "Write report", true)]
+            : JsonSerializer.Deserialize<List<TaskItem>>(stored, Json)!;
+    }
+
+    private async Task Save(List<TaskItem> next)
+    {
+        tasks = next;
+        await JS.InvokeVoidAsync("localStorage.setItem", "tasks", JsonSerializer.Serialize(next, Json));
+    }
+
+    private async Task Add()
+    {
+        var trimmed = title.Trim();
+        if (trimmed.Length == 0) return;
+        var id = tasks.Select(task => task.Id).Append(0).Max() + 1;
+        await Save([.. tasks, new TaskItem(id, trimmed, false)]);
+        title = "";
+        await input.FocusAsync();
+        var body = new StringContent(JsonSerializer.Serialize(new { title = trimmed }, Json), new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
+        _ = Http.PostAsync("/api/tasks", body);
+        toast = "Task added";
+        toastTimer?.Cancel();
+        toastTimer = new CancellationTokenSource();
+        _ = ClearToast(toastTimer.Token);
+        await JS.InvokeVoidAsync("fixtureEmit", "taskAdded", new { id, title = trimmed });
+    }
+
+    private async Task ClearToast(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(2000, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        toast = "";
+        StateHasChanged();
+    }
+
+    private async Task Toggle((int Id, bool Done) change)
+    {
+        await Save(tasks.Select(task => task.Id == change.Id ? task with { Done = change.Done } : task).ToList());
+        await JS.InvokeVoidAsync("fixtureEmit", "taskToggled", new { id = change.Id, done = change.Done });
+    }
+
+    private async Task Remove(int id)
+    {
+        await Save(tasks.Where(task => task.Id != id).ToList());
+        await input.FocusAsync();
+        await JS.InvokeVoidAsync("fixtureEmit", "taskDeleted", new { id });
+    }
+
+    private async Task SelectFilter(string next)
+    {
+        filter = next;
+        await JS.InvokeVoidAsync("fixtureEmit", "filterChanged", new { filter = next });
+    }
+
+    private async Task LoadSuggestions()
+    {
+        loading = true;
+        suggestions = (await Http.GetFromJsonAsync<string[]>("/api/suggestions"))!;
+        loading = false;
+    }
+
+    public void Dispose() => toastTimer?.Cancel();
+}

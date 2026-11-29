@@ -1,0 +1,13 @@
+<li class="@(Task.Done ? "task is-done" : "task")">
+    <input type="checkbox" id="@RowId" checked="@Task.Done" @onchange="() => OnToggle.InvokeAsync((Task.Id, !Task.Done))" />
+    <label for="@RowId">@Task.Title</label>
+    <button type="button" class="btn btn-icon" aria-label="@($"Delete {Task.Title}")" @onclick="() => OnDelete.InvokeAsync(Task.Id)">×</button>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    [Parameter] public EventCallback<(int Id, bool Done)> OnToggle { get; set; }
+    [Parameter] public EventCallback<int> OnDelete { get; set; }
+
+    private string RowId => $"task-{Task.Id}";
+}

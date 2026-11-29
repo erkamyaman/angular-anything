@@ -1,0 +1,12 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "initial-render",
+  "source": "blazor",
+  "url": "http://localhost:4106/",
+  "steps": 1,
+  "frames": [
+    5
+  ],
+  "screenshotNoise": []
+}

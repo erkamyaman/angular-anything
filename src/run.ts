@@ -107,7 +107,11 @@ export const newRun = (stillMs = STILL_MS): Run => ({ moving: 0, answers: 0, sti
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const taped = (request: Request) => ['fetch', 'xhr'].includes(request.resourceType()) && /^https?:/.test(request.url());
+export const blazorFile = (href: string): boolean =>
+  /\/_framework\/[^/]+\.(?:wasm|dll|pdb|dat|blat|webcil|json|js|mjs)$/.test(URL.parse(href)?.pathname ?? '');
+
+const taped = (request: Request) =>
+  ['fetch', 'xhr'].includes(request.resourceType()) && /^https?:/.test(request.url()) && !blazorFile(request.url());
 
 const asked = (request: Request, base: URL): Asked => ({
   method: request.method(),

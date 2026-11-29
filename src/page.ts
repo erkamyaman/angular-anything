@@ -59,6 +59,7 @@ type Instrumented = {
   __aaFired?: Map<number, Set<number>>;
   __aaFrame(): Promise<void>;
   angular?: AngularJs;
+  Blazor?: { start?: unknown };
 };
 
 export function initPage(): void {
@@ -526,6 +527,10 @@ export function capturePage(): PageCapture {
       ' ',
     ),
   );
+  const blazor = typeof page.Blazor?.start === 'function';
+  const blazorProperty = (property: string) =>
+    blazor && (property === '--blazor-load-percentage' || property === '--blazor-load-percentage-text');
+  const blazorAttribute = (name: string, value: string) => blazor && value === '' && /^(?:_bl_\d+|b-[a-z0-9]{10})$/.test(name);
   const angularjsClass =
     /^ng-(scope|isolate-scope|binding|pristine|dirty|touched|untouched|valid|invalid|pending|empty|not-empty|submitted|(valid|invalid)-.+)$/;
   const angularjsWithoutDirective = new Set(
@@ -690,6 +695,7 @@ export function capturePage(): PageCapture {
     const layout: Record<string, string> = {};
     const names = [...[...computed].filter((property) => !property.startsWith('--')), ...[...computed].filter((property) => property.startsWith('--')).sort()];
     for (const property of names) {
+      if (blazorProperty(property)) continue;
       const read = computed.getPropertyValue(property);
       const value = property.startsWith('--') ? resolveUrls(read) : withoutOrigin(read);
       if (property.startsWith('--')) {
@@ -854,6 +860,7 @@ export function capturePage(): PageCapture {
       if (name === 'ng-version' && '__ngContext__' in el) continue;
       if (name === 'data-v-app' && '__vue_app__' in el) continue;
       let value = el.getAttribute(name)!;
+      if (blazorAttribute(name, value)) continue;
       if (name === 'class') {
         const tokens = value.split(/\s+/).filter((token) => token && !(injector && angularjsClass.test(token)));
         if (tokens.length === 0) continue;
@@ -872,6 +879,7 @@ export function capturePage(): PageCapture {
     const declared = (el as HTMLElement).style;
     if (declared) {
       for (const property of declared) {
+        if (blazorProperty(property)) continue;
         const priority = declared.getPropertyPriority(property);
         const value = colourOf(property, resolveUrls(declared.getPropertyValue(property)));
         if (property.startsWith('--') && isLength(value)) {

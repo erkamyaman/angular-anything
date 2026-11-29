@@ -345,3 +345,12 @@ test('a division after a non-null mark or at the start of a line hides no commen
   const marked = three.map((text) => `const x = this.width! / 2 + '${text}'; // recorded-literal: fixed`).join('\n');
   assert.deepEqual(await found({ 'a.ts': marked }), []);
 });
+
+test('a value in a Razor or C# file of a Blazor original counts as the original source', async () => {
+  const port = { 'a.ts': strings(...three) };
+  const razor = three.map((text) => `<p>${text}</p>`).join('\n');
+  const csharp = three.map((text) => `var t = "${text}";`).join('\n');
+  assert.deepEqual(await found(port, { 'App.razor': `@page "/"\n${razor}` }), []);
+  assert.deepEqual(await found(port, { 'Tasks.cs': csharp }), []);
+  assert.deepEqual(await found(port, { 'App.razor': '<p>nothing</p>' }), [...three].sort());
+});

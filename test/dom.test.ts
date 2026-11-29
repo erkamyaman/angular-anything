@@ -31,6 +31,16 @@ const angular = `
   document.getElementById('task-2').checked = true;
 </script>`;
 
+const blazor = `
+<div id="root"><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input _bl_2="" id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task" b-fs6p22aebc=""><input type="checkbox" id="task-1" b-fs6p22aebc=""><label for="task-1" b-fs6p22aebc="">Buy milk</label></li><li class="task is-done" b-fs6p22aebc=""><input type="checkbox" id="task-2" b-fs6p22aebc=""><label for="task-2" b-fs6p22aebc="">Write report</label></li><!--!--></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
+<script>
+  window.Blazor = { start() {} };
+  document.documentElement.style.setProperty('--blazor-load-percentage', '100%');
+  document.documentElement.style.setProperty('--blazor-load-percentage-text', '"100%"');
+  document.getElementById('new-task').value = 'Call mom';
+  document.getElementById('task-2').checked = true;
+</script>`;
+
 const angularjs = `
   angular.module('tasks', [])
     .directive('tasksApp', () => ({
@@ -170,8 +180,8 @@ async function same(a: string, b: string): Promise<boolean> {
   }
 }
 
-test('the React, Vue, AngularJS and Angular flavors of one page have the same canonical DOM', async () => {
-  for (const [name, html] of Object.entries({ react, vue, angular })) {
+test('the React, Vue, AngularJS, Angular and Blazor flavors of one page have the same canonical DOM', async () => {
+  for (const [name, html] of Object.entries({ react, vue, angular, blazor })) {
     assert.deepEqual(await dom(html), canonical, name);
   }
   assert.deepEqual(await dom('<div id="root"></div>', angularjs), canonical, 'angularjs');
@@ -181,6 +191,8 @@ test('a framework mark is dropped only where that framework is proven', async ()
   const unmarked = (html: string) => html.replace(/__(vue_app|ngContext)__/, '__nothing__');
   assert.notDeepEqual(await dom(unmarked(vue)), canonical, 'data-v-app on an element that Vue did not mount on');
   assert.notDeepEqual(await dom(unmarked(angular)), canonical, 'ng-version on an element that Angular did not bootstrap');
+  assert.notDeepEqual(await dom(blazor.replace('window.Blazor', 'window.NotBlazor')), canonical, 'Blazor marks on a page without Blazor');
+  assert.equal(await same('<p>x</p>', '<p b-fs6p22aebc="">x</p>'), false, 'Blazor scope attribute without Blazor');
 
   const outside = '<p id="outside" class="note ng-binding" ng-click="go()" data-ng-if="ready">kept</p>';
   const withAngularjs = await dom(`<div id="root"></div>${outside}`, angularjs);

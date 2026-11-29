@@ -3,13 +3,15 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const ports = { react: 4101, vue: 4102, angularjs: 4103, angular: 4104, stub: 4105 };
+const ports = { react: 4101, vue: 4102, angularjs: 4103, angular: 4104, stub: 4105, blazor: 4106 };
 type Name = keyof typeof ports;
 
 const contentTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
 };
 
 const stubPage = `<!doctype html>
@@ -60,7 +62,7 @@ function serve(name: Name): void {
       const file =
         path === '/shared/fixture.css'
           ? join(fixtures, 'shared', 'fixture.css')
-          : join(fixtures, name, 'dist', path);
+          : join(fixtures, name, 'dist', name === 'blazor' ? 'wwwroot' : '', path);
       body = await readFile(file).catch(() => undefined);
     }
     if (body === undefined) {

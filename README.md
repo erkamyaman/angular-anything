@@ -98,7 +98,7 @@ Want to see it fail and pass first? The [sample apps](https://github.com/erkamya
 </p>
 
 1. **Find the cases.** Your agent reads the app and writes down what users do, as short [cases](https://github.com/erkamyaman/angular-anything/blob/main/cases/fixture/add-task/case.json). You can add your own.
-2. **Record** the original (React, Vue or AngularJS). `record` runs each case twice and locks what happened.
+2. **Record** the original (React, Vue, AngularJS or Blazor WebAssembly). `record` runs each case twice and locks what happened.
 3. **Port.** Your agent rewrites the app in Angular.
 4. **Gate** the port. It replays every case and fails on any difference.
 

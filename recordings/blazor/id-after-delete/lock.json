@@ -1,0 +1,19 @@
+{
+  "format": "angular-anything/lock@0",
+  "playwright": "1.65.1",
+  "browser": "chromium 159.0.8154.6",
+  "case": "ed53bf342e7bf7a6519ad07dec4979674be76c8e8f4f33acac155665b8235ad3",
+  "files": {
+    "01.json": "616528663dc9d793817e2612d171c3d7fbe23c727a7ccccfbdd6d641ed533c78",
+    "02.json": "9fbb261b9b0b919b9cd5adbfce3fb6b221b3bead81a8b79b357d182fd3925309",
+    "03.json": "be735f28f3b66882c3219b40ded1a008d63849e6b15b40ac469a0bbfe1d7a699",
+    "04.json": "9e4f1715e81dd59d7bcb2defd36c1a31afa9872421e1b333ed4c385715731d70",
+    "05.json": "49e3ae33a771b20bed5ccd4effdb577a5066ec087c6559ae742f008acfc34dd4",
+    "06.json": "7042b6679f5a0b7b8e1c37ecb90961ea1590480f9e5046b6189814dc627d5ab6",
+    "07.json": "b8689d05862f7377b60796d4d2fd25c2fe986df511998e6766e4058b422d5f3b",
+    "08.json": "7f15dbda574733a3544674e9c95f6ee59be4692005f1df857599c09a45efecec",
+    "recording.json": "2eebf461d60849d1515ba8e7b5503d44e41eefd3ca4f4366a48f707699c6cdf9",
+    "tape.json": "8ad780d587a0b0de245b90fe0593c85f4cd8ba8955bc416bdc28139cd44f3fc5"
+  },
+  "root": "750a26d7b10d5076577479be90ff6bb298677aa6c077bff6a0d21653cad6b09a"
+}
