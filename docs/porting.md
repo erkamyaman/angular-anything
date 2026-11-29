@@ -1,0 +1,74 @@
+# Porting from any framework
+
+`record` and `gate` work on the page as the browser renders it, so the original can be written in anything that runs in Chromium: React, Vue, AngularJS, Blazor WebAssembly, Svelte, jQuery, server-rendered pages. What changes from one framework to the next is how well the agent understands both sides. This page is the part of the workflow that does not depend on the framework: learn the source from its own docs and code, learn Angular from Angular's, ask the user for what neither can tell you, and write down the mapping before porting.
+
+This is step 2 of "Porting workflow" in [llms.txt](https://github.com/erkamyaman/angular-anything/blob/main/llms.txt): do it after starting the original and before writing cases.
+
+## 1. Pin down the source
+
+Read the manifests and lockfiles, not the README: `package.json` and its lockfile, `*.csproj` and `packages.lock.json`, `composer.json`, `Gemfile.lock`, `pom.xml`, `build.gradle`, `requirements.txt`. Write down:
+
+- the framework and its exact version, and the versions of the router, state, forms, data fetching, styling and i18n libraries;
+- how it renders: in the browser, on the server, or both (SSR, hydration, server components, Blazor Server or WebAssembly);
+- private or internal packages, and the design system.
+
+Open the running original as well. The version in the code and the version on the page can differ.
+
+## 2. Ask the user
+
+Some of what a good port needs is not in the code. Ask once, as a short list, and write the answers into `PORTING.md` next to the port. Ask about:
+
+- **Content:** which text must stay word for word (legal text, help, emails, translations), and which may be rewritten. Real sample content to record with: records, users, files, long and empty lists. Use the user's content; never invent content that ends up in the port.
+- **Test data and backend:** a test backend with data that is safe to record, its reset and error switches (see "Backend state and error states" in llms.txt), and test accounts. Credentials stay with the user.
+- **Flows:** which user flows matter most, which are dead and can go, and which must keep working on day one.
+- **Private code:** internal libraries, a design system, generated API clients, and where their source and docs live.
+- **Constraints:** the Angular version to target, browsers, SSR or not, hosting, and any deadline.
+
+Go on with what you have while waiting, and say which steps wait on an answer.
+
+## 3. Learn the source framework from its own sources
+
+Use primary sources at the version in use: the framework's official documentation, and its source code at that release tag (in `node_modules`, the package cache, or its repository). Do not port from memory of a different version. For each topic below, write down how the original's framework behaves and link to the page or file that says so:
+
+- rendering and updates: when the DOM changes after an event, and what batches or delays it;
+- state and reactivity: local state, derived values, shared state, effects and their timing;
+- components: inputs, outputs and events, children and slots, lifecycle, element references;
+- forms: binding, validation, when values are read, what happens on submit;
+- routing: routes, parameters, guards, lazy loading, scroll and focus on navigation;
+- data: how requests are made, cached, retried and cancelled;
+- styling: global and scoped styles, and what the framework adds to the DOM for them;
+- the marks the framework leaves in the DOM: attributes, comments, custom properties, wrapper elements;
+- i18n, accessibility helpers, error boundaries.
+
+Where the docs are vague and the gate depends on the detail (the order of events, whitespace in templates, when a value is committed), read the framework's source.
+
+## 4. Learn Angular from Angular's sources
+
+Use Angular's own guidance for the version you target (the tool is tested with Angular 22):
+
+- The MCP server of the Angular CLI: `npx @angular/cli mcp` ([setup](https://angular.dev/ai/mcp)). Use `get_best_practices` before writing code, `search_documentation` for each topic of step 3, `list_projects` to read the workspace, `run_target` for build, test and lint, and `devserver_start`, `devserver_wait_for_build` and `devserver_stop` to run the port.
+- The best practices file: https://angular.dev/assets/context/best-practices.md, and the docs index for agents: https://angular.dev/llms.txt.
+- The style guide: https://angular.dev/style-guide.
+- The skills of the Angular team, `angular-developer` and `angular-new-app`: https://github.com/angular/skills (`npx skills add https://github.com/angular/skills`, ask the user first).
+- Angular's source at the release tag, https://github.com/angular/angular, where the docs do not settle a behaviour.
+
+## 5. Write the mapping
+
+Before porting, write `MAPPING.md` next to the port: one row per concept the original uses, with the Angular construct that replaces it, a link to each side's docs, and the behaviour that differs. Examples:
+
+| Original | Angular | Watch for |
+|---|---|---|
+| React `useState`, Vue `ref`, Blazor field plus `StateHasChanged` | `signal()` | when the DOM updates after the change |
+| React `useMemo`, Vue `computed`, Blazor computed property | `computed()` | |
+| React `useEffect`, Vue `watch`, Blazor `OnAfterRenderAsync` | `effect()`, `afterRenderEffect()` | timing relative to rendering |
+| props, Vue props, Blazor `[Parameter]` | `input()` | |
+| callbacks, Vue `emit`, Blazor `EventCallback` | `output()` | |
+| two-way binding, Vue `v-model`, Blazor `@bind` | `model()`, or a value binding and an input listener | on which event the value is committed (`input` or `change`) |
+| context, provide/inject, Blazor `[CascadingParameter]` and DI | `inject()` and providers | |
+| scoped CSS, CSS modules, Blazor CSS isolation | global styles or `ViewEncapsulation.None` | the gate compares attributes, so `_ngcontent-*` differ |
+
+Keep the behaviour of the original where Angular guidance and the original disagree: the gate decides. Note each such place in `MAPPING.md` and tell the user.
+
+## 6. Port and gate
+
+Go on with "Porting workflow" in llms.txt: write cases, `record`, port, `gate`. When the gate fails only on attributes, comments or custom properties that the original's framework adds by itself, do not mask them: tell the user and open an issue at https://github.com/erkamyaman/angular-anything/issues with the framework, its version and the marks, so the tool can learn to drop them where that framework is proven, as it does for Vue, Angular, AngularJS and Blazor.

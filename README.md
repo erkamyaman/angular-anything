@@ -18,7 +18,7 @@ Move your app or library to Angular with agents, and prove it still behaves the 
 </p>
 
 <p align="center">
-<b>Documentation:</b> <a href="https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md">reference</a> · <b>npm:</b> <a href="https://www.npmjs.com/package/angular-anything">angular-anything</a>
+<b>Documentation:</b> <a href="https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md">reference</a> · <a href="https://github.com/erkamyaman/angular-anything/blob/main/docs/porting.md">porting guide</a> · <b>npm:</b> <a href="https://www.npmjs.com/package/angular-anything">angular-anything</a>
 </p>
 
 <p align="center">Moving an app to modern Angular? I offer consulting for Angular migrations: <a href="mailto:erkamyaman35@gmail.com">erkamyaman35@gmail.com</a></p>
@@ -97,8 +97,8 @@ Want to see it fail and pass first? The [sample apps](https://github.com/erkamya
   </picture>
 </p>
 
-1. **Find the cases.** Your agent reads the app and writes down what users do, as short [cases](https://github.com/erkamyaman/angular-anything/blob/main/cases/fixture/add-task/case.json). You can add your own.
-2. **Record** the original (React, Vue, AngularJS or Blazor WebAssembly). `record` runs each case twice and locks what happened.
+1. **Find the cases.** Your agent learns the original's framework and Angular from their own docs and code, asks you for the content and test data it needs ([porting guide](https://github.com/erkamyaman/angular-anything/blob/main/docs/porting.md)), then reads the app and writes down what users do, as short [cases](https://github.com/erkamyaman/angular-anything/blob/main/cases/fixture/add-task/case.json). You can add your own.
+2. **Record** the original, whatever it is written in (React, Vue, AngularJS, Blazor WebAssembly and others). `record` runs each case twice and locks what happened.
 3. **Port.** Your agent rewrites the app in Angular.
 4. **Gate** the port. It replays every case and fails on any difference.
 
