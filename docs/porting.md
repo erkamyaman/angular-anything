@@ -58,14 +58,17 @@ Before porting, write `MAPPING.md` next to the port: one row per concept the ori
 
 | Original | Angular | Watch for |
 |---|---|---|
-| React `useState`, Vue `ref`, Svelte `$state`, Blazor field plus `StateHasChanged` | `signal()` | when the DOM updates after the change |
-| React `useMemo`, Vue `computed`, Svelte `$derived`, Blazor computed property | `computed()` | |
-| React `useEffect`, Vue `watch`, Svelte `$effect`, Blazor `OnAfterRenderAsync` | `effect()`, `afterRenderEffect()` | timing relative to rendering |
-| props, Vue props, Svelte `$props`, Blazor `[Parameter]` | `input()` | |
-| callbacks, Vue `emit`, Svelte callback props, Blazor `EventCallback` | `output()` | |
-| two-way binding, Vue `v-model`, Svelte `bind:`, Blazor `@bind` | `model()`, or a value binding and an input listener | on which event the value is committed (`input` or `change`) |
-| context, provide/inject, Blazor `[CascadingParameter]` and DI | `inject()` and providers | |
-| scoped CSS, CSS modules, Svelte `<style>`, Blazor CSS isolation | global styles or `ViewEncapsulation.None` | the gate compares attributes, so `_ngcontent-*` differ |
+| React `useState`, Vue `ref`, Svelte `$state`, Blazor field plus `StateHasChanged`, AngularJS `$scope` or controller property | `signal()` | AngularJS digest timing versus signal writes and DOM updates |
+| React `useMemo`, Vue `computed`, Svelte `$derived`, Blazor computed property, AngularJS getter or template expression | `computed()` | A getter or expression is not necessarily cached; keep the derivation free of side effects |
+| React `useEffect`, Vue `watch`, Svelte `$effect`, Blazor `OnAfterRenderAsync`, AngularJS `$scope.$watch` | `effect()`, `afterRenderEffect()` | The first call, cleanup, and timing relative to rendering; a digest watcher is not an after-render hook |
+| React props, Vue props, Svelte `$props`, Blazor `[Parameter]`, AngularJS component `<` binding | `input()` | One-way binding does not copy an object; check which side owns mutations |
+| React callbacks, Vue `emit`, Svelte callback props, Blazor `EventCallback`, AngularJS component `&` binding | `output()` | Preserve which payload fields the parent receives; AngularJS passes named locals to its expression |
+| Two-way binding, Vue `v-model`, Svelte `bind:`, Blazor `@bind`, AngularJS `ng-model` | `model()`, or a value binding and an input listener | Commit event and timing, including AngularJS `ng-model-options` update triggers and debounce |
+| React context, Vue provide/inject, Blazor `[CascadingParameter]` and DI, AngularJS services and `$injector` | `inject()` and providers | Which components share an instance and where it is provided |
+| Scoped CSS, CSS modules, Svelte `<style>`, Blazor CSS isolation, AngularJS global styles (no built-in component-scoped CSS) | Global styles or `ViewEncapsulation.None` when matching global styles | The gate compares attributes, so `_ngcontent-*` can differ |
+| React `cond &&` and `.map()`, Vue `v-if` and `v-for`, Svelte `{#if}` and `{#each}`, Blazor `@if` and `@foreach`, AngularJS `ng-if` and `ng-repeat` | [`@if` and `@for`](https://angular.dev/guide/templates/control-flow) with `track` | Preserve item identity and distinguish removing nodes from hiding them; check any comments or wrappers the source leaves |
+| React DOM refs with `useRef`, Vue template refs, Svelte `bind:this`, Blazor `@ref`, AngularJS directive or component `$element` | [`viewChild()` and `ElementRef`](https://angular.dev/guide/components/queries) | AngularJS `$element` is the host, not a child query; check when an element exists and whether it can disappear |
+| React `children`, Vue slots, Svelte slots or snippets, Blazor `RenderFragment`, AngularJS `ng-transclude` | [`<ng-content>`](https://angular.dev/guide/components/content-projection) for projection; a template for explicitly deferred content | Preserve fallback and which content is instantiated versus displayed; hiding a projection placeholder does not defer instantiation |
 
 Keep the behaviour of the original where Angular guidance and the original disagree: the gate decides. Note each such place in `MAPPING.md` and tell the user.
 
