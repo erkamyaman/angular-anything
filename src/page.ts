@@ -61,6 +61,7 @@ type Instrumented = {
   angular?: AngularJs;
   Blazor?: { start?: unknown };
   __svelte?: { v?: unknown };
+  _$HY?: unknown;
 };
 
 export function initPage(): void {
@@ -533,6 +534,9 @@ export function capturePage(): PageCapture {
     blazor && (property === '--blazor-load-percentage' || property === '--blazor-load-percentage-text');
   const svelte = page.__svelte?.v instanceof Set;
   const svelteClass = /^svelte-[a-z0-9]+$/;
+  const hydration = page._$HY;
+  const solid = typeof hydration === 'object' && hydration !== null && !Array.isArray(hydration);
+  const solidHydrationKey = /^[0-9]+(?:-[0-9]+)*$/;
   const blazorAttribute = (name: string, value: string) => blazor && value === '' && /^(?:_bl_\d+|b-[a-z0-9]{10})$/.test(name);
   const angularjsClass =
     /^ng-(scope|isolate-scope|binding|pristine|dirty|touched|untouched|valid|invalid|pending|empty|not-empty|submitted|(valid|invalid)-.+)$/;
@@ -864,6 +868,7 @@ export function capturePage(): PageCapture {
       if (name === 'data-v-app' && '__vue_app__' in el) continue;
       let value = el.getAttribute(name)!;
       if (blazorAttribute(name, value)) continue;
+      if (solid && name === 'data-hk' && solidHydrationKey.test(value)) continue;
       if (name === 'class') {
         const tokens = value
           .split(/\s+/)

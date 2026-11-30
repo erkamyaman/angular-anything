@@ -49,6 +49,12 @@ const svelte = `
   document.getElementById('task-2').checked = true;
 </script>`;
 
+const solid =
+  react
+    .replace('id="root"', 'id="root" data-hk="0"')
+    .replace('class="task"', 'class="task" data-hk="0-0-0-1-0"') +
+  '<script>window._$HY = { events: [], completed: new WeakSet(), r: {} };</script>';
+
 const angularjs = `
   angular.module('tasks', [])
     .directive('tasksApp', () => ({
@@ -188,8 +194,8 @@ async function same(a: string, b: string): Promise<boolean> {
   }
 }
 
-test('the React, Vue, AngularJS, Angular, Blazor and Svelte flavors of one page have the same canonical DOM', async () => {
-  for (const [name, html] of Object.entries({ react, vue, angular, blazor, svelte })) {
+test('the React, Vue, AngularJS, Angular, Blazor, Svelte and Solid flavors of one page have the same canonical DOM', async () => {
+  for (const [name, html] of Object.entries({ react, vue, angular, blazor, svelte, solid })) {
     assert.deepEqual(await dom(html), canonical, name);
   }
   assert.deepEqual(await dom('<div id="root"></div>', angularjs), canonical, 'angularjs');
@@ -203,6 +209,10 @@ test('a framework mark is dropped only where that framework is proven', async ()
   assert.equal(await same('<p>x</p>', '<p b-fs6p22aebc="">x</p>'), false, 'Blazor scope attribute without Blazor');
   assert.notDeepEqual(await dom(svelte.replace('window.__svelte', 'window.__notSvelte')), canonical, 'Svelte scope class on a page without Svelte');
   assert.equal(await same('<p>x</p>', '<p class="svelte-1av08xe">x</p>'), false, 'Svelte scope class without Svelte');
+
+  assert.notDeepEqual(await dom(solid.replace('window._$HY', 'window.notHydrating')), canonical, 'Solid marks without its hydration global');
+  assert.equal(await same('<p>x</p>', '<p data-hk="0-0-1">x</p><script>window._$HY = null;</script>'), false, 'null is not Solid hydration state');
+  assert.equal(await same('<p>x</p>', '<p data-hk="custom-key">x</p><script>window._$HY = {};</script>'), false, 'non-hydration data-hk on a Solid page');
 
   const outside = '<p id="outside" class="note ng-binding" ng-click="go()" data-ng-if="ready">kept</p>';
   const withAngularjs = await dom(`<div id="root"></div>${outside}`, angularjs);
