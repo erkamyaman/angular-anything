@@ -18,6 +18,7 @@ export type Step =
   | { action: 'click' | 'dblclick' | 'hover' | 'check' | 'uncheck'; target: Target }
   | { action: 'fill'; target: Target; value: string }
   | { action: 'press'; target: Target; key: string }
+  | { action: 'select'; target: Target; option: string }
   | { action: 'reload' }
   | { action: 'advance'; frames: number };
 
@@ -79,6 +80,9 @@ function stepProblem(step: unknown): string | undefined {
     case 'press':
       if (!isTarget(step.target)) return TARGET_PROBLEM;
       return isText(step.key) ? undefined : 'needs a "key"';
+    case 'select':
+      if (!isTarget(step.target)) return TARGET_PROBLEM;
+      return isText(step.option) ? undefined : 'needs an "option", the label of the option to choose';
     case 'reload':
       return undefined;
     case 'advance':
@@ -164,6 +168,8 @@ export function describeStep(step: Step): string {
       return `fill ${describeTarget(step.target)}`;
     case 'press':
       return `press ${isNamedKey(step.key) ? step.key : 'a typed key'} on ${describeTarget(step.target)}`;
+    case 'select':
+      return `select ${JSON.stringify(step.option)} in ${describeTarget(step.target)}`;
     case 'reload':
       return 'reload';
     case 'advance':
