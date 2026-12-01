@@ -222,7 +222,7 @@ test('a framework mark is dropped only where that framework is proven', async ()
   const unmarked = (html: string) => html.replace(/__(vue_app|ngContext)__/, '__nothing__');
   assert.notDeepEqual(await dom(unmarked(vue)), canonical, 'data-v-app on an element that Vue did not mount on');
   assert.notDeepEqual(await dom(unmarked(angular)), canonical, 'ng-version on an element that Angular did not bootstrap');
-  assert.equal(await same('<p>x</p>', '<p ng-server-context="ssr">x</p>'), false, 'ng-server-context on an element that Angular did not create');
+  assert.notDeepEqual(await dom('<p ng-server-context="ssr">x</p>'), await dom('<p>x</p>'), 'ng-server-context on an element that Angular did not create');
   assert.notDeepEqual(await dom(blazor.replace('window.Blazor', 'window.NotBlazor')), canonical, 'Blazor marks on a page without Blazor');
   assert.equal(await same('<p>x</p>', '<p b-fs6p22aebc="">x</p>'), false, 'Blazor scope attribute without Blazor');
   assert.notDeepEqual(await dom(svelte4.replace("new Set(['4'])", "['4']")), canonical, 'Svelte 4 scope class without a version Set');
