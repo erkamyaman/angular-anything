@@ -864,7 +864,7 @@ export function capturePage(): PageCapture {
     const attrs: Record<string, string> = {};
     for (const name of el.getAttributeNames().sort()) {
       if (injector && bindings && angularjsDrops(el, injector, bindings, name)) continue;
-      if (name === 'ng-version' && '__ngContext__' in el) continue;
+      if ((name === 'ng-version' || name === 'ng-server-context') && '__ngContext__' in el) continue;
       if (name === 'data-v-app' && '__vue_app__' in el) continue;
       let value = el.getAttribute(name)!;
       if (blazorAttribute(name, value)) continue;
