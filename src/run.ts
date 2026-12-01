@@ -629,13 +629,16 @@ async function selectOption(target: Locator, label: string): Promise<void> {
     labels: element instanceof HTMLSelectElement ? [...element.options].map((option) => option.label) : [],
   }));
   if (tag !== 'select') throw new Error(`the target is <${tag}>, not <select>`);
-  if (!labels.includes(label)) {
+  const index = labels.indexOf(label);
+  if (index === -1) {
     const unique = [...new Set(labels)];
     const listed = [...unique.slice(0, 10).map((text) => JSON.stringify(text)), ...(unique.length > 10 ? ['and more'] : [])];
     const here = listed.length === 0 ? 'there is no option here' : `the options here: ${listed.join(', ')}`;
     throw new Error(`the option ${JSON.stringify(label)} matches 0 options, ${here}`);
   }
-  await target.selectOption({ label });
+  // Select by position: Playwright's label matching also accepts whitespace-collapsed labels,
+  // which could pick a different option than the one whose label matched exactly.
+  await target.selectOption({ index });
 }
 
 async function perform(target: Locator, step: Extract<Step, { target: Target }>): Promise<void> {
