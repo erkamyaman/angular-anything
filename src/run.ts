@@ -623,6 +623,24 @@ function answered(response: Response | null): void {
   if (response && response.status() >= 400) throw new Error(`the page answered ${`${response.status()} ${response.statusText()}`.trim()}`);
 }
 
+async function selectOption(target: Locator, label: string): Promise<void> {
+  const { tag, labels } = await target.evaluate((element) => ({
+    tag: element.localName,
+    labels: element instanceof HTMLSelectElement ? [...element.options].map((option) => option.label) : [],
+  }));
+  if (tag !== 'select') throw new Error(`the target is <${tag}>, not <select>`);
+  const index = labels.indexOf(label);
+  if (index === -1) {
+    const unique = [...new Set(labels)];
+    const listed = [...unique.slice(0, 10).map((text) => JSON.stringify(text)), ...(unique.length > 10 ? ['and more'] : [])];
+    const here = listed.length === 0 ? 'there is no option here' : `the options here: ${listed.join(', ')}`;
+    throw new Error(`the option ${JSON.stringify(label)} matches 0 options, ${here}`);
+  }
+  // Select by position: Playwright's label matching also accepts whitespace-collapsed labels,
+  // which could pick a different option than the one whose label matched exactly.
+  await target.selectOption({ index });
+}
+
 async function perform(target: Locator, step: Extract<Step, { target: Target }>): Promise<void> {
   switch (step.action) {
     case 'click':
@@ -645,6 +663,9 @@ async function perform(target: Locator, step: Extract<Step, { target: Target }>)
       break;
     case 'press':
       await target.press(step.key);
+      break;
+    case 'select':
+      await selectOption(target, step.option);
       break;
   }
 }

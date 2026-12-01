@@ -70,7 +70,7 @@ Exit codes of `gate` and `replay`: 0 everything matches, 1 mismatch or refused r
       ]
     }
 
-Actions: `goto`, `click`, `dblclick`, `hover`, `check`, `uncheck`, `fill`, `press`, `reload`, `advance`. Targets are found by accessibility role and name, with `index` and `within` when more than one matches. The clock of the page is paused and moves only with `advance` (one frame is 16 ms).
+Actions: `goto`, `click`, `dblclick`, `hover`, `check`, `uncheck`, `fill`, `press`, `select`, `reload`, `advance`. Targets are found by accessibility role and name, with `index` and `within` when more than one matches. The clock of the page is paused and moves only with `advance` (one frame is 16 ms).
 
 ## Backend state and error states
 

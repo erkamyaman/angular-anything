@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -9,6 +10,9 @@ import { hidden } from './redact.ts';
 import { replay } from './replay.ts';
 
 const usage = `Usage: angular-anything <command>
+
+Options:
+  -v, --version                                        Print the installed package version
 
 Commands:
   doctor                                               Check Node, Playwright and Chromium
@@ -107,6 +111,12 @@ switch (command) {
   case 'drift':
     process.exitCode = await verify(command, args);
     break;
+  case '--version':
+  case '-v': {
+    const { name, version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    console.log(`${name} ${version}`);
+    break;
+  }
   case '--help':
   case '-h':
     console.log(usage);
