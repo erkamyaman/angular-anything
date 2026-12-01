@@ -74,4 +74,4 @@ Keep the behaviour of the original where Angular guidance and the original disag
 
 ## 6. Port and gate
 
-Go on with "Porting workflow" in llms.txt: write cases, `record`, port, `gate`. When the gate fails only on attributes, comments or custom properties that the original's framework adds by itself, do not mask them: tell the user and open an issue at https://github.com/erkamyaman/angular-anything/issues with the framework, its version and the marks, so the tool can learn to drop them where that framework is proven, as it does for Vue, Svelte, Angular, AngularJS, Blazor and Solid.
+Go on with "Porting workflow" in llms.txt: write cases, `record`, port, `gate`. When the gate fails only on attributes, comments or custom properties that the original's framework adds by itself, do not mask them: tell the user and open a [Framework marks issue](https://github.com/erkamyaman/angular-anything/issues/new?template=framework-marks.yml) with the framework, its version and the marks, so the tool can learn to drop them where that framework is proven, as it does for Vue, Svelte, Angular, AngularJS, Blazor and Solid.

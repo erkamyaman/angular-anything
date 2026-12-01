@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Command and report reference
+    url: https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md
+    about: Check command syntax and report details.
+  - name: Porting guide
+    url: https://github.com/erkamyaman/angular-anything/blob/main/docs/porting.md
+    about: Review the porting workflow and how to handle framework marks.

@@ -1,0 +1,43 @@
+name: Framework marks
+description: Report framework-generated marks that cause a gate mismatch.
+title: "[Framework marks]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: framework
+    attributes:
+      label: Framework and exact version
+      placeholder: e.g. Solid 1.9.0
+    validations:
+      required: true
+  - type: dropdown
+    id: rendering
+    attributes:
+      label: Rendering mode
+      options:
+        - Browser (client-side)
+        - Server-side rendering (SSR)
+        - SSR with hydration
+        - Other or unknown
+    validations:
+      required: true
+  - type: textarea
+    id: marks
+    attributes:
+      label: Framework marks and HTML samples
+      description: Identify the attributes, comments, classes, or custom properties and include minimal HTML samples from both the original and the port.
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: How can the framework be detected on the page?
+      description: If known, name a global or element property that identifies the framework. A source link is helpful.
+  - type: textarea
+    id: gate-output
+    attributes:
+      label: Gate output for one step
+      description: Paste the relevant mismatch. Run gate with `--redact` or trim page text and private values before sharing.
+      render: text
+    validations:
+      required: true
