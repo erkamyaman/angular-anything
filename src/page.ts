@@ -537,6 +537,11 @@ export function capturePage(): PageCapture {
   const hydration = page._$HY;
   const solid = typeof hydration === 'object' && hydration !== null && !Array.isArray(hydration);
   const solidHydrationKey = /^[0-9]+(?:-[0-9]+)*$/;
+  // React 16 and 17 server rendering writes an empty data-reactroot on the first element it renders, and hydrate
+  // keeps it. That element is React's own when it carries React's instance key: __reactFiber$<id> from React 17,
+  // __reactInternalInstance$<id> from React 16. React 18 writes no data-reactroot.
+  const reactRendered = (el: Element) =>
+    Object.keys(el).some((key) => key.startsWith('__reactFiber$') || key.startsWith('__reactInternalInstance$'));
   const blazorAttribute = (name: string, value: string) => blazor && value === '' && /^(?:_bl_\d+|b-[a-z0-9]{10})$/.test(name);
   const angularjsClass =
     /^ng-(scope|isolate-scope|binding|pristine|dirty|touched|untouched|valid|invalid|pending|empty|not-empty|submitted|(valid|invalid)-.+)$/;
@@ -864,11 +869,12 @@ export function capturePage(): PageCapture {
     const attrs: Record<string, string> = {};
     for (const name of el.getAttributeNames().sort()) {
       if (injector && bindings && angularjsDrops(el, injector, bindings, name)) continue;
-      if (name === 'ng-version' && '__ngContext__' in el) continue;
+      if ((name === 'ng-version' || name === 'ng-server-context') && '__ngContext__' in el) continue;
       if (name === 'data-v-app' && '__vue_app__' in el) continue;
       let value = el.getAttribute(name)!;
       if (blazorAttribute(name, value)) continue;
       if (solid && name === 'data-hk' && solidHydrationKey.test(value)) continue;
+      if (name === 'data-reactroot' && value === '' && reactRendered(el)) continue;
       if (name === 'class') {
         const tokens = value
           .split(/\s+/)

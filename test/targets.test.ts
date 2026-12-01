@@ -29,6 +29,22 @@ for (const item of document.querySelectorAll('li')) {
 }
 </script></body></html>`;
 
+const sort = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sort</title></head>
+<body><label>Sort by <select id="sort"><option>Oldest first</option><option>Newest first</option></select></label>
+<output id="out">oldest</output>
+<script>
+document.getElementById('sort').addEventListener('change', (event) => {
+  document.getElementById('out').textContent = event.target.value === 'Newest first' ? 'newest' : 'oldest';
+});
+</script></body></html>`;
+const spaced = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Spaced</title></head>
+<body><label>Sort by <select id="sort"><option value="none">Pick one</option><option label="Newest  first" value="spaced">x</option><option label="Newest first" value="exact">y</option></select></label>
+<output id="out">none</output>
+<script>
+document.getElementById('sort').addEventListener('change', (event) => (document.getElementById('out').textContent = event.target.value));
+</script></body></html>`;
+const pages: Record<string, string> = { '/list': list, '/sort': sort, '/spaced': spaced };
+
 let browser: Browser;
 let base: URL;
 let close: () => void;
@@ -36,8 +52,9 @@ let close: () => void;
 before(async () => {
   const server = createServer((request, response) => {
     request.resume();
-    if (request.url !== '/list') return void response.writeHead(404).end();
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(list);
+    const page = pages[request.url ?? ''];
+    if (page === undefined) return void response.writeHead(404).end();
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   close = () => {
@@ -53,15 +70,16 @@ after(async () => {
   close();
 });
 
-const run = (...steps: Step[]) => {
+const runOn = (path: string, ...steps: Step[]) => {
   const testCase: Case = {
     format: 'angular-anything/case@1',
     id: 'list',
     viewport: { width: 600, height: 400 },
-    steps: [{ action: 'goto', path: '/list' }, ...steps],
+    steps: [{ action: 'goto', path }, ...steps],
   };
   return runCase(browser, testCase, base);
 };
+const run = (...steps: Step[]) => runOn('/list', ...steps);
 
 const texts = (node: DomNode): string[] => (typeof node === 'string' ? [node] : (node.children ?? []).flatMap(texts));
 const items = (node: DomNode): { class?: string; text: string }[] => {
@@ -119,6 +137,27 @@ test('a target that matches nothing names what its role holds there', async () =
   assert.equal(lists.error, 'step 2 (click list "items"): the target matches 0 elements, the list elements here: "Items"');
   const boxes = await run({ action: 'check', target: { role: 'checkbox', name: 'One' } });
   assert.equal(boxes.error, 'step 2 (check checkbox "One"): the target matches 0 elements, the checkbox elements here: 2 without a name');
+});
+
+test('a select step chooses an option by its label, and the page sees the change', async () => {
+  const combobox = { role: 'combobox', name: 'Sort by' };
+  const result = await runOn('/sort', { action: 'select', target: combobox, option: 'Newest first' });
+  assert.equal(result.error, undefined);
+  assert.equal(output(result.steps[0].observation.dom), 'oldest');
+  assert.equal(output(result.steps[1].observation.dom), 'newest');
+  const missing = await runOn('/sort', { action: 'select', target: combobox, option: 'Newest' });
+  assert.equal(
+    missing.error,
+    'step 2 (select "Newest" in combobox "Sort by"): the option "Newest" matches 0 options, the options here: "Oldest first", "Newest first"',
+  );
+  const notSelect = await run({ action: 'select', target: { role: 'checkbox', index: 1 }, option: 'One' });
+  assert.equal(notSelect.error, 'step 2 (select "One" in checkbox #1): the target is <input>, not <select>');
+});
+
+test('a select step picks the option whose label matches exactly, not one that only matches after whitespace is collapsed', async () => {
+  const result = await runOn('/spaced', { action: 'select', target: { role: 'combobox', name: 'Sort by' }, option: 'Newest first' });
+  assert.equal(result.error, undefined);
+  assert.equal(output(result.steps[1].observation.dom), 'exact');
 });
 
 test('a page that answers with an error status fails its goto and says so', async () => {

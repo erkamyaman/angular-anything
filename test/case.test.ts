@@ -25,6 +25,7 @@ const valid = {
     { action: 'dblclick', target: { role: 'listitem', index: 1 } },
     { action: 'click', target: { role: 'button', name: 'Delete', within: { role: 'listitem', index: 2 } } },
     { action: 'check', target: { role: 'checkbox', within: { role: 'list', name: 'Tasks' } } },
+    { action: 'select', target: { role: 'combobox', name: 'Sort by' }, option: 'Newest first' },
   ],
 };
 
@@ -50,6 +51,7 @@ test('a case with every kind of step is accepted and described', () => {
     'dblclick listitem #1',
     'click button "Delete" in listitem #2',
     'check checkbox in list "Tasks"',
+    'select "Newest first" in combobox "Sort by"',
   ]);
 });
 
@@ -77,6 +79,10 @@ test('a broken case is rejected with the reason', () => {
     [(data) => delete data.steps[1].value, /step 2 needs a string "value"/],
     [(data) => delete data.steps[2].key, /step 3 needs a "key"/],
     [(data) => delete data.steps[2].target, /step 3 needs a "target": a "role"/],
+    [(data) => delete data.steps[12].target, /step 13 needs a "target": a "role"/],
+    [(data) => delete data.steps[12].option, /step 13 needs an "option", the label of the option to choose/],
+    [(data) => (data.steps[12].option = ''), /step 13 needs an "option"/],
+    [(data) => (data.steps[12].option = 2), /step 13 needs an "option"/],
     [(data) => (data.steps[3].action = 'tap'), /step 4 has the unknown action "tap"/],
     [(data) => (data.steps[7].frames = 0), /step 8 needs "frames", a whole number above 0/],
     [(data) => (data.steps[7].frames = 1.5), /step 8 needs "frames", a whole number above 0/],

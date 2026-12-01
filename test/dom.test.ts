@@ -12,6 +12,12 @@ const react = `
 <div id="root"><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" required="" type="text" name="title"><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task"><input id="task-1" type="checkbox"><label for="task-1">Buy milk</label></li><li class="task is-done"><input id="task-2" type="checkbox" checked=""><label for="task-2">Write report</label></li></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
 <script>document.getElementById('new-task').value = 'Call mom';</script>`;
 
+// React 16 and 17 server rendering: data-reactroot on the first element React rendered, which hydrate leaves in place.
+const reactSsr = (instanceKey: string) =>
+  react
+    .replace('<main class="app">', '<main class="app" data-reactroot="">')
+    .replace('<script>', `<script>document.querySelector('main').${instanceKey} = {};`);
+
 const vue = `
 <div id="root" data-v-app=""><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task"><input type="checkbox" id="task-1"><label for="task-1">Buy milk</label></li><li class="task is-done"><input type="checkbox" id="task-2"><label for="task-2">Write report</label></li></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
 <script>
@@ -210,10 +216,30 @@ test('the React, Vue, AngularJS, Angular, Blazor, Svelte 4, Svelte 5 and Solid f
   assert.deepEqual(await dom('<div id="root"></div>', angularjs), canonical, 'angularjs');
 });
 
+test('a React 16 or 17 server-rendered page keeps no data-reactroot where React rendered', async () => {
+  assert.deepEqual(await dom(reactSsr('__reactFiber$abc')), canonical, 'React 17');
+  assert.deepEqual(await dom(reactSsr('__reactInternalInstance$abc')), canonical, 'React 16');
+});
+
+test('an Angular root rendered on the server keeps no ng-server-context', async () => {
+  for (const context of ['ssr', 'ssg', 'other']) {
+    const ssr = angular.replace('ng-version="22.3.0"', `ng-version="22.3.0" ng-server-context="${context}"`);
+    assert.notEqual(ssr, angular, 'the fixture has the attribute');
+    assert.deepEqual(await dom(ssr), canonical, context);
+  }
+});
+
 test('a framework mark is dropped only where that framework is proven', async () => {
+  assert.notDeepEqual(await dom(reactSsr('__notReact$abc')), canonical, 'data-reactroot on an element that React did not render');
+  assert.notDeepEqual(
+    await dom(reactSsr('__reactFiber$abc').replace('data-reactroot=""', 'data-reactroot="x"')),
+    canonical,
+    'data-reactroot with a value',
+  );
   const unmarked = (html: string) => html.replace(/__(vue_app|ngContext)__/, '__nothing__');
   assert.notDeepEqual(await dom(unmarked(vue)), canonical, 'data-v-app on an element that Vue did not mount on');
   assert.notDeepEqual(await dom(unmarked(angular)), canonical, 'ng-version on an element that Angular did not bootstrap');
+  assert.notDeepEqual(await dom('<p ng-server-context="ssr">x</p>'), await dom('<p>x</p>'), 'ng-server-context on an element that Angular did not create');
   assert.notDeepEqual(await dom(blazor.replace('window.Blazor', 'window.NotBlazor')), canonical, 'Blazor marks on a page without Blazor');
   assert.equal(await same('<p>x</p>', '<p b-fs6p22aebc="">x</p>'), false, 'Blazor scope attribute without Blazor');
   assert.notDeepEqual(await dom(svelte4.replace("new Set(['4'])", "['4']")), canonical, 'Svelte 4 scope class without a version Set');
