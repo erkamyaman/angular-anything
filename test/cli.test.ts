@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +10,16 @@ import { fileURLToPath } from 'node:url';
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 
 const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
+
+test('the version flags print the package version and exit 0', () => {
+  const { name, version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const flag of ['--version', '-v']) {
+    const result = run(tmpdir(), flag);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `${name} ${version}\n`);
+    assert.equal(result.stderr, '');
+  }
+});
 
 test('an unknown command prints the usage and exits 2', () => {
   const result = spawnSync(process.execPath, [cli, 'nope'], { encoding: 'utf8' });

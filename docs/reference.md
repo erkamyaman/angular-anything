@@ -10,6 +10,7 @@ These are for the published package. You need Node 24 or newer.
 
 ```sh
 npm install -g angular-anything
+angular-anything --version   # prints the installed package version (-v also works)
 angular-anything doctor   # checks Node, Playwright and Chromium
 angular-anything record <suite> --source <name> --url <original-url>
 angular-anything gate <suite> --source <name> --url <port-url>
