@@ -28,7 +28,7 @@
     "fixtures:serve": "node fixtures/server.ts"
   },
   "dependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
