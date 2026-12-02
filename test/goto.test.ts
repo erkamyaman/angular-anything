@@ -16,3 +16,10 @@ test('a goto without a query in --url opens the path as written', () => {
   assert.equal(gotoUrl('/two?q=a%20b', base), 'http://localhost:4104/two?q=a%20b');
   assert.equal(gotoUrl('/a%7Eb', base), 'http://localhost:4104/a%7Eb');
 });
+
+test('a goto that would leave the page under test is refused', () => {
+  const base = new URL('http://localhost:4104/?bug=aria');
+  for (const path of ['//example.com/', '/\\example.com/', '/\t/example.com/', '/\n/example.com/', '/\r\\example.com/']) {
+    assert.throws(() => gotoUrl(path, base), /leaves http:\/\/localhost:4104/, JSON.stringify(path));
+  }
+});

@@ -65,6 +65,8 @@ function stepProblem(step: unknown): string | undefined {
   switch (step.action) {
     case 'goto':
       if (!isText(step.path) || !step.path.startsWith('/')) return 'needs a "path" that starts with /';
+      if (/[\u0000-\u001f]/.test(step.path))
+        return 'needs a "path" that starts with / and stays on the page: it must not hold a control character, such as a tab or a line break';
       return /^\/[\\/]/.test(step.path)
         ? 'needs a "path" that starts with / and stays on the page: it must not start with // or /\\'
         : undefined;

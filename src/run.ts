@@ -586,6 +586,7 @@ const inFrames = <T>(page: Page, work: () => T) => Promise.all(page.frames().map
 
 export function gotoUrl(path: string, base: URL): string {
   const url = new URL(path, base);
+  if (url.origin !== base.origin) throw new Error(`the goto path ${JSON.stringify(path)} leaves ${base.origin}`);
   const added = base.search.slice(1);
   if (added !== '') url.search = url.search === '' ? added : `${url.search.slice(1)}&${added}`;
   return url.href;
