@@ -179,6 +179,6 @@ test('a broken recording is refused without its text', async () => {
   await writeFile(join(root, 'recordings', 'broken', 'broken', '01.json'), `{"value": ${typed}}`);
   const result = await run('replay', 'broken', '--source', 'broken', '--url', url);
   assert.equal(result.status, 1, result.output);
-  assert.match(result.output, /error: cannot replay against the recording: a file of it is not valid JSON/);
+  assert.match(result.output, /error: cannot replay against the recording: 01\.json is not valid JSON/);
   clean(result.output);
 });

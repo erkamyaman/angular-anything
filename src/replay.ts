@@ -44,6 +44,19 @@ function firstDifference(results: Record<Layer, LayerResult>[]): string | undefi
   return undefined;
 }
 
+async function readJson<T>(directory: string, file: string): Promise<T> {
+  const text = await readFile(join(directory, file), 'utf8');
+  try {
+    return JSON.parse(text) as T;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      const [at = ''] = / at position \d+( \(line \d+ column \d+\))?$/.exec(error.message) ?? [];
+      throw new Error(`${file} is not valid JSON${at}`);
+    }
+    throw error;
+  }
+}
+
 type Replaying = Options & { gate: boolean; original?: URL; redact?: boolean; drift?: boolean; sources?: Sources };
 
 export async function replay(options: Replaying): Promise<number> {
@@ -88,9 +101,9 @@ export async function replay(options: Replaying): Promise<number> {
             item.lock = problems;
             continue;
           }
-          item.root = JSON.parse(await readFile(join(recorded, LOCK_FILE), 'utf8')).root;
+          item.root = (await readJson<{ root: string }>(recorded, LOCK_FILE)).root;
         }
-        const recording: Recording = JSON.parse(await readFile(join(recorded, RECORDING_FILE), 'utf8'));
+        const recording = await readJson<Recording>(recorded, RECORDING_FILE);
         if (typeof recording !== 'object' || recording === null) {
           throw new Error('it is not a recording object, so it has to be recorded again');
         }
@@ -118,13 +131,13 @@ export async function replay(options: Replaying): Promise<number> {
         const noise = compile(testCase.noise ?? []);
         const expected: Observation[] = [];
         for (const index of frames.keys()) {
-          expected.push(JSON.parse(await readFile(join(recorded, `${stepFile(index)}.json`), 'utf8')));
+          expected.push(await readJson<Observation>(recorded, `${stepFile(index)}.json`));
         }
         const outside = placeholdersOutside(noise, expected);
         if (outside.length > 0) {
           throw new Error(`it masks values that the case does not name as noise (${outside[0]}), so it has to be recorded again`);
         }
-        const tape: TapeEntry[] = JSON.parse(await readFile(join(recorded, TAPE_FILE), 'utf8'));
+        const tape = await readJson<TapeEntry[]>(recorded, TAPE_FILE);
         if (!Array.isArray(tape)) throw new Error('its tape is not a list, so it has to be recorded again');
         if (!tape.every(answers)) throw new Error('its tape holds an answer that is not one, so it has to be recorded again');
         const [unnamed] = maskedOutside(tape, noise);

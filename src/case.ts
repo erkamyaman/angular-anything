@@ -50,18 +50,53 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const TARGET_KEYS = ['role', 'name', 'index', 'within'];
-const isTarget = (value: unknown): boolean =>
-  isObject(value) &&
-  isText(value.role) &&
-  Object.keys(value).every((key) => TARGET_KEYS.includes(key)) &&
-  (value.name === undefined || isText(value.name)) &&
-  (value.index === undefined || (Number.isInteger(value.index) && (value.index as number) > 0)) &&
-  (value.within === undefined || isTarget(value.within));
-const TARGET_PROBLEM = 'needs a "target": a "role", and as needed a "name", an "index" from 1 and a "within" target';
+const TARGET_SHAPE = 'a "role", and as needed a "name", an "index" from 1 and a "within" target';
+
+function targetReason(value: unknown): string | undefined {
+  if (!isObject(value)) return TARGET_SHAPE;
+  const unknown = Object.keys(value).find((key) => !TARGET_KEYS.includes(key));
+  if (unknown !== undefined) return `the key ${JSON.stringify(unknown)} is not known, a target has ${TARGET_KEYS.join(', ')}`;
+  if (!isText(value.role)) return TARGET_SHAPE;
+  if (value.name !== undefined && !isText(value.name)) return '"name" must be a non-empty string';
+  if (value.index !== undefined && (!Number.isInteger(value.index) || (value.index as number) < 1)) {
+    return '"index" must be a whole number from 1';
+  }
+  if (value.within !== undefined) {
+    const within = targetReason(value.within);
+    if (within !== undefined) return `in "within": ${within}`;
+  }
+  return undefined;
+}
+
+const targetProblem = (value: unknown): string | undefined => {
+  const reason = targetReason(value);
+  return reason === undefined ? undefined : `needs a "target": ${reason}`;
+};
 const isSize = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
+
+const STEP_KEYS: Record<string, string[]> = {
+  goto: ['action', 'path'],
+  click: ['action', 'target'],
+  dblclick: ['action', 'target'],
+  hover: ['action', 'target'],
+  check: ['action', 'target'],
+  uncheck: ['action', 'target'],
+  fill: ['action', 'target', 'value'],
+  press: ['action', 'target', 'key'],
+  select: ['action', 'target', 'option'],
+  reload: ['action'],
+  advance: ['action', 'frames'],
+};
 
 function stepProblem(step: unknown): string | undefined {
   if (!isObject(step)) return 'is not an object';
+  const keys = typeof step.action === 'string' && Object.hasOwn(STEP_KEYS, step.action) ? STEP_KEYS[step.action] : undefined;
+  if (keys && !(step.action === 'advance' && 'ms' in step)) {
+    const unknown = Object.keys(step).find((key) => !keys.includes(key));
+    if (unknown !== undefined) {
+      return `has the key ${JSON.stringify(unknown)}, which ${step.action} does not take: ${step.action} takes ${keys.join(', ')}`;
+    }
+  }
   switch (step.action) {
     case 'goto':
       if (!isText(step.path) || !step.path.startsWith('/')) return 'needs a "path" that starts with /';
@@ -75,16 +110,13 @@ function stepProblem(step: unknown): string | undefined {
     case 'hover':
     case 'check':
     case 'uncheck':
-      return isTarget(step.target) ? undefined : TARGET_PROBLEM;
+      return targetProblem(step.target);
     case 'fill':
-      if (!isTarget(step.target)) return TARGET_PROBLEM;
-      return typeof step.value === 'string' ? undefined : 'needs a string "value"';
+      return targetProblem(step.target) ?? (typeof step.value === 'string' ? undefined : 'needs a string "value"');
     case 'press':
-      if (!isTarget(step.target)) return TARGET_PROBLEM;
-      return isText(step.key) ? undefined : 'needs a "key"';
+      return targetProblem(step.target) ?? (isText(step.key) ? undefined : 'needs a "key"');
     case 'select':
-      if (!isTarget(step.target)) return TARGET_PROBLEM;
-      return isText(step.option) ? undefined : 'needs an "option", the label of the option to choose';
+      return targetProblem(step.target) ?? (isText(step.option) ? undefined : 'needs an "option", the label of the option to choose');
     case 'reload':
       return undefined;
     case 'advance':
@@ -137,10 +169,18 @@ export async function loadSuite(root: string, suite: string): Promise<LoadedCase
   const cases: LoadedCase[] = [];
   const link = entries.find((entry) => entry.isSymbolicLink());
   if (link) throw new Error(`${join(directory, link.name)} is a symbolic link, a case is a folder of its own`);
+  const loose = entries.find((entry) => entry.isFile() && entry.name.endsWith('.json'));
+  if (loose) {
+    const folder = join('cases', suite, loose.name.slice(0, -'.json'.length));
+    throw new Error(`${join('cases', suite, loose.name)} is a file, a case is a folder with a case.json in it (${join(folder, 'case.json')})`);
+  }
   for (const entry of entries.filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
     const file = join(directory, entry.name, 'case.json');
+    const bytes = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') throw new Error(`${join('cases', suite, entry.name)} has no case.json`);
+      throw new Error(`${file}: ${error.message}`);
+    });
     try {
-      const bytes = await readFile(file);
       cases.push({ case: parseCase(bytes.toString('utf8'), checkName('case id', entry.name)), sha256: sha256(bytes) });
     } catch (error) {
       throw new Error(`${file}: ${(error as Error).message}`);

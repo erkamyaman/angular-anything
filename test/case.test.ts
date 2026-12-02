@@ -69,14 +69,18 @@ test('a broken case is rejected with the reason', () => {
     [(data) => (data.steps[0].path = '/\t/example.com/'), /step 1 needs a "path" that starts with \/ and stays on the page/],
     [(data) => (data.steps[0].path = '/\n/example.com/'), /step 1 needs a "path" that starts with \/ and stays on the page/],
     [(data) => (data.steps[0].path = '/\r\\example.com/'), /step 1 needs a "path" that starts with \/ and stays on the page/],
+    [(data) => (data.steps[3].name = 'Save'), /step 4 has the key "name", which click does not take: click takes action, target$/],
+    [(data) => (data.steps[6].path = '/settings'), /step 7 has the key "path", which reload does not take: reload takes action$/],
+    [(data) => (data.steps[0].wait = 1), /step 1 has the key "wait", which goto does not take: goto takes action, path$/],
     [(data) => (data.steps[1].target = { name: 'New task' }), /step 2 needs a "target": a "role", and as needed a "name", an "index" from 1 and a "within" target/],
     [(data) => (data.steps[1].target = '#new-task'), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', name: '' }), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', index: 0 }), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', index: 1.5 }), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', within: 'form' }), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', within: { role: 'form', nth: 1 } }), /step 2 needs a "target": a "role"/],
-    [(data) => (data.steps[1].target = { role: 'textbox', nth: 1 }), /step 2 needs a "target": a "role"/],
+    [(data) => (data.steps[1].target = { role: 'textbox', name: '' }), /step 2 needs a "target": "name" must be a non-empty string/],
+    [(data) => (data.steps[1].target = { role: 'textbox', index: 0 }), /step 2 needs a "target": "index" must be a whole number from 1/],
+    [(data) => (data.steps[1].target = { role: 'textbox', index: 1.5 }), /step 2 needs a "target": "index" must be a whole number from 1/],
+    [(data) => (data.steps[1].target = { role: 'textbox', within: 'form' }), /step 2 needs a "target": in "within": a "role"/],
+    [(data) => (data.steps[1].target = { role: 'textbox', within: { role: 'form', nth: 1 } }), /step 2 needs a "target": in "within": the key "nth" is not known, a target has role, name, index, within/],
+    [(data) => (data.steps[1].target = { role: 'textbox', nth: 1 }), /step 2 needs a "target": the key "nth" is not known, a target has role, name, index, within/],
+    [(data) => (data.steps[1].target = { role: 'button', text: 'Add' }), /step 2 needs a "target": the key "text" is not known, a target has role, name, index, within/],
     [(data) => delete data.steps[8].target, /step 9 needs a "target": a "role"/],
     [(data) => delete data.steps[9].target, /step 10 needs a "target": a "role"/],
     [(data) => delete data.steps[1].value, /step 2 needs a string "value"/],
@@ -149,6 +153,41 @@ test('a case folder that is a symbolic link is refused by name', async () => {
     await writeFile(join(root, 'other', 'shared', 'case.json'), body);
     await symlink(join(root, 'other', 'shared'), join(root, 'cases', 'tiny', 'shared'));
     await assert.rejects(loadSuite(root, 'tiny'), /cases\/tiny\/shared is a symbolic link, a case is a folder of its own/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a case folder without case.json is refused by name', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'aa-case-'));
+  try {
+    await mkdir(join(root, 'cases', 'tiny', 'empty'), { recursive: true });
+    await assert.rejects(loadSuite(root, 'tiny'), (error: Error) => {
+      assert.equal(error.message, 'cases/tiny/empty has no case.json');
+      return true;
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a .json file in the suite folder is refused by name, other files are ignored', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'aa-case-'));
+  try {
+    const body = JSON.stringify({ ...valid, id: 'real', steps: [valid.steps[0]] });
+    await mkdir(join(root, 'cases', 'tiny', 'real'), { recursive: true });
+    await writeFile(join(root, 'cases', 'tiny', 'real', 'case.json'), body);
+    await writeFile(join(root, 'cases', 'tiny', 'README.md'), 'notes');
+    await writeFile(join(root, 'cases', 'tiny', '.DS_Store'), '');
+    assert.deepEqual((await loadSuite(root, 'tiny')).map((loaded) => loaded.case.id), ['real']);
+    await writeFile(join(root, 'cases', 'tiny', 'loose.json'), body);
+    await assert.rejects(loadSuite(root, 'tiny'), (error: Error) => {
+      assert.equal(
+        error.message,
+        'cases/tiny/loose.json is a file, a case is a folder with a case.json in it (cases/tiny/loose/case.json)',
+      );
+      return true;
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
