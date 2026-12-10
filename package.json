@@ -29,7 +29,7 @@
     "fixtures:gate": "node fixtures/gate.ts"
   },
   "dependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.66.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
