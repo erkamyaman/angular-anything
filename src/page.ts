@@ -542,6 +542,19 @@ export function capturePage(): PageCapture {
   // __reactInternalInstance$<id> from React 16. React 18 writes no data-reactroot.
   const reactRendered = (el: Element) =>
     Object.keys(el).some((key) => key.startsWith('__reactFiber$') || key.startsWith('__reactInternalInstance$'));
+  // React 19 writes a fixed javascript: URL into action on a <form> and formaction on a <button> or <input> whose
+  // prop is a function, so a native submit throws instead of navigating. The client and the server write different
+  // text. It is React's when React rendered the element and its props hold a function under that name.
+  const reactFormActions = new Set([
+    "javascript:throw new Error('A React form was unexpectedly submitted. If you called form.submit() manually, consider using form.requestSubmit() instead. If you\\'re trying to use event.stopPropagation() in a submit event handler, consider also calling event.preventDefault().')",
+    "javascript:throw new Error('React form unexpectedly submitted.')",
+  ]);
+  const reactFormAction = (el: Element, name: string, value: string) => {
+    const prop = name === 'action' && el.localName === 'form' ? 'action' : name === 'formaction' && (el.localName === 'button' || el.localName === 'input') ? 'formAction' : undefined;
+    if (!prop || !reactFormActions.has(value) || !reactRendered(el)) return false;
+    const record = el as unknown as Record<string, unknown>;
+    return Object.keys(el).some((key) => key.startsWith('__reactProps$') && typeof (record[key] as Record<string, unknown> | null)?.[prop] === 'function');
+  };
   const blazorAttribute = (name: string, value: string) => blazor && value === '' && /^(?:_bl_\d+|b-[a-z0-9]{10})$/.test(name);
   const angularjsClass =
     /^ng-(scope|isolate-scope|binding|pristine|dirty|touched|untouched|valid|invalid|pending|empty|not-empty|submitted|(valid|invalid)-.+)$/;
@@ -875,6 +888,7 @@ export function capturePage(): PageCapture {
       if (blazorAttribute(name, value)) continue;
       if (solid && name === 'data-hk' && solidHydrationKey.test(value)) continue;
       if (name === 'data-reactroot' && value === '' && reactRendered(el)) continue;
+      if (reactFormAction(el, name, value)) continue;
       if (name === 'class') {
         const tokens = value
           .split(/\s+/)

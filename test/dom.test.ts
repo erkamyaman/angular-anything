@@ -18,6 +18,19 @@ const reactSsr = (instanceKey: string) =>
     .replace('<main class="app">', '<main class="app" data-reactroot="">')
     .replace('<script>', `<script>document.querySelector('main').${instanceKey} = {};`);
 
+// React 19 writes a fixed javascript: URL into action or formaction when the prop is a function: one text on the client,
+// a shorter one from the server. The script sets it with React's instance and props keys, or without them.
+const reactClientFormAction =
+  "javascript:throw new Error('A React form was unexpectedly submitted. If you called form.submit() manually, consider using form.requestSubmit() instead. If you\\'re trying to use event.stopPropagation() in a submit event handler, consider also calling event.preventDefault().')";
+const reactServerFormAction = "javascript:throw new Error('React form unexpectedly submitted.')";
+const reactFormAction = (selector: string, attribute: string, value: string, prop?: string) =>
+  react.replace(
+    '<script>',
+    `<script>{ const el = document.querySelector(${JSON.stringify(selector)}); el.setAttribute(${JSON.stringify(attribute)}, ${JSON.stringify(value)});${
+      prop ? ` el.__reactFiber$abc = {}; el.__reactProps$abc = { ${prop}() {} };` : ''
+    } }`,
+  );
+
 const vue = `
 <div id="root" data-v-app=""><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task"><input type="checkbox" id="task-1"><label for="task-1">Buy milk</label></li><li class="task is-done"><input type="checkbox" id="task-2"><label for="task-2">Write report</label></li></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
 <script>
@@ -221,6 +234,13 @@ test('a React 16 or 17 server-rendered page keeps no data-reactroot where React 
   assert.deepEqual(await dom(reactSsr('__reactInternalInstance$abc')), canonical, 'React 16');
 });
 
+test('a React 19 form keeps no placeholder action or formaction where React set it', async () => {
+  for (const [name, value] of [['client', reactClientFormAction], ['server', reactServerFormAction]]) {
+    assert.deepEqual(await dom(reactFormAction('form.add', 'action', value, 'action')), canonical, `${name} action`);
+    assert.deepEqual(await dom(reactFormAction('form.add button', 'formaction', value, 'formAction')), canonical, `${name} formaction`);
+  }
+});
+
 test('an Angular root rendered on the server keeps no ng-server-context', async () => {
   for (const context of ['ssr', 'ssg', 'other']) {
     const ssr = angular.replace('ng-version="22.3.0"', `ng-version="22.3.0" ng-server-context="${context}"`);
@@ -236,6 +256,10 @@ test('a framework mark is dropped only where that framework is proven', async ()
     canonical,
     'data-reactroot with a value',
   );
+  assert.notDeepEqual(await dom(reactFormAction('form.add', 'action', reactClientFormAction)), canonical, 'placeholder action without React');
+  assert.notDeepEqual(await dom(reactFormAction('form.add', 'action', '/save', 'action')), canonical, 'a real action on a React form');
+  assert.notDeepEqual(await dom(reactFormAction('div.toast', 'action', reactClientFormAction, 'action')), canonical, 'placeholder action on a div');
+  assert.notDeepEqual(await dom(reactFormAction('form.add', 'action', reactServerFormAction, 'onSubmit')), canonical, 'placeholder action with no action function');
   const unmarked = (html: string) => html.replace(/__(vue_app|ngContext)__/, '__nothing__');
   assert.notDeepEqual(await dom(unmarked(vue)), canonical, 'data-v-app on an element that Vue did not mount on');
   assert.notDeepEqual(await dom(unmarked(angular)), canonical, 'ng-version on an element that Angular did not bootstrap');
