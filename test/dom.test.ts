@@ -56,6 +56,11 @@ const svelte4 = `
   document.getElementById('task-2').checked = true;
 </script>`;
 
+// Svelte 4 server rendering with hydration: data-svelte-h on elements whose content is static, which hydration keeps.
+const svelte4Ssr = svelte4
+  .replace('<h1>Tasks</h1>', '<h1 data-svelte-h="svelte-1abc2de">Tasks</h1>')
+  .replace('<p>Tasks are stored in this browser.</p>', '<p data-svelte-h="svelte-9xyz01q">Tasks are stored in this browser.</p>');
+
 const svelte5 = `
 <div id="root"><main class="app"><h1>Tasks</h1><form class="add" aria-label="Add task"><label for="new-task">New task</label><input id="new-task" name="title" type="text" required=""><button type="submit" class="btn btn-primary">Add</button></form><ul class="tasks" aria-label="Tasks"><li class="task svelte-1av08xe"><input type="checkbox" id="task-1"><label for="task-1">Buy milk</label></li><!----><li class="task is-done svelte-1av08xe"><input type="checkbox" id="task-2"><label for="task-2">Write report</label></li><!----></ul><p class="count" aria-live="polite">1 task left</p><section id="details" class="details" hidden=""><p>Tasks are stored in this browser.</p></section><div class="toast" role="status"></div></main></div>
 <script>
@@ -221,6 +226,11 @@ test('a React 16 or 17 server-rendered page keeps no data-reactroot where React 
   assert.deepEqual(await dom(reactSsr('__reactInternalInstance$abc')), canonical, 'React 16');
 });
 
+test('a Svelte 4 server-rendered page keeps no data-svelte-h', async () => {
+  assert.notEqual(svelte4Ssr, svelte4, 'the fixture has the attribute');
+  assert.deepEqual(await dom(svelte4Ssr), canonical);
+});
+
 test('an Angular root rendered on the server keeps no ng-server-context', async () => {
   for (const context of ['ssr', 'ssg', 'other']) {
     const ssr = angular.replace('ng-version="22.3.0"', `ng-version="22.3.0" ng-server-context="${context}"`);
@@ -245,6 +255,8 @@ test('a framework mark is dropped only where that framework is proven', async ()
   assert.notDeepEqual(await dom(svelte4.replace("new Set(['4'])", "['4']")), canonical, 'Svelte 4 scope class without a version Set');
   assert.notDeepEqual(await dom(svelte5.replace('window.__svelte', 'window.__notSvelte')), canonical, 'Svelte scope class on a page without Svelte');
   assert.equal(await same('<p>x</p>', '<p class="svelte-1av08xe">x</p>'), false, 'Svelte scope class without Svelte');
+  assert.notDeepEqual(await dom(svelte4Ssr.replace('window.__svelte', 'window.__notSvelte')), canonical, 'data-svelte-h on a page without Svelte');
+  assert.notDeepEqual(await dom(svelte4Ssr.replace('svelte-1abc2de', 'other')), canonical, 'data-svelte-h with a value that is not a Svelte hash');
 
   assert.notDeepEqual(await dom(solid.replace('window._$HY', 'window.notHydrating')), canonical, 'Solid marks without its hydration global');
   assert.equal(await same('<p>x</p>', '<p data-hk="0-0-1">x</p><script>window._$HY = null;</script>'), false, 'null is not Solid hydration state');
