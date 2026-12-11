@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { describeStep, loadSuite, UsageError } from './case.ts';
 import { compareCase, LAYERS, LAYER_NAMES } from './compare.ts';
 import type { Layer, LayerResult } from './compare.ts';
@@ -114,7 +114,12 @@ export async function replay(options: Replaying): Promise<number> {
           }
           item.root = (await readJson<{ root: string }>(recorded, LOCK_FILE)).root;
         }
-        const recording = await readJson<Recording>(recorded, RECORDING_FILE);
+        const recording = await readJson<Recording>(recorded, RECORDING_FILE).catch((error) => {
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+            throw new Error(`${relative(root, recorded)} has no ${RECORDING_FILE}: record the case first`);
+          }
+          throw error;
+        });
         if (typeof recording !== 'object' || recording === null) {
           throw new Error('it is not a recording object, so it has to be recorded again');
         }

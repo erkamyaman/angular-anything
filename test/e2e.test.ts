@@ -465,6 +465,20 @@ test('a recording is replayed only for the suite, source and case it was made fo
   }
 });
 
+test('a case with no recording is named by its relative path and record the case first', async () => {
+  const backup = join(root, 'recordings', 'backup');
+  await cp(join(root, 'recordings', 'original', 'save'), backup, { recursive: true });
+  try {
+    await rm(join(root, 'recordings', 'original', 'save'), { recursive: true, force: true });
+    const replayed = await run('replay', 'tiny', '--source', 'original', '--url', port);
+    assert.equal(replayed.status, 1, replayed.output);
+    assert.match(replayed.output, /error: cannot replay against the recording: recordings[\\/]original[\\/]save has no recording\.json: record the case first/);
+  } finally {
+    await cp(backup, join(root, 'recordings', 'original', 'save'), { recursive: true });
+    await rm(backup, { recursive: true, force: true });
+  }
+});
+
 test('gate fails when a recording of the suite has no case any more', async () => {
   const orphan = join(root, 'recordings', 'original', 'removed');
   await cp(recorded(), orphan, { recursive: true });
