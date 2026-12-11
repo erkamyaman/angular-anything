@@ -13,6 +13,7 @@ const usage = `Usage: angular-anything <command>
 
 Options:
   -v, --version                                        Print the installed package version
+  -h, --help                                           Print this usage (also after a command)
 
 Commands:
   doctor                                               Check Node, Playwright and Chromium
@@ -128,7 +129,18 @@ const wantsHelp = commands.includes(command) && args.slice(0, args.indexOf('--')
 if (wantsHelp) console.log(usage);
 else switch (command) {
   case 'doctor':
-    process.exitCode = await doctor();
+    try {
+      const parsed = parseArgs({ args, options: {} });
+      if (parsed.positionals.length > 0) {
+        console.error(`doctor takes no options\n\n${usage}`);
+        process.exitCode = 2;
+      } else {
+        process.exitCode = await doctor();
+      }
+    } catch (error) {
+      console.error(`${(error as Error).message}\n\n${usage}`);
+      process.exitCode = 2;
+    }
     break;
   case 'record':
   case 'replay':
