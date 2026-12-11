@@ -130,13 +130,8 @@ if (wantsHelp) console.log(usage);
 else switch (command) {
   case 'doctor':
     try {
-      const parsed = parseArgs({ args, options: {} });
-      if (parsed.positionals.length > 0) {
-        console.error(`doctor takes no options\n\n${usage}`);
-        process.exitCode = 2;
-      } else {
-        process.exitCode = await doctor();
-      }
+      parseArgs({ args, options: {} });
+      process.exitCode = await doctor();
     } catch (error) {
       console.error(`${(error as Error).message}\n\n${usage}`);
       process.exitCode = 2;

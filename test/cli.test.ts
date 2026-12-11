@@ -64,7 +64,7 @@ test('doctor with an argument prints the reason and the usage on stderr and exit
     assert.match(result.stderr, /Usage: angular-anything <command>/);
   }
   assert.match(run(tmpdir(), 'doctor', '--fix').stderr, /Unknown option '--fix'/);
-  assert.match(run(tmpdir(), 'doctor', 'chromium').stderr, /doctor takes no options/);
+  assert.match(run(tmpdir(), 'doctor', 'chromium').stderr, /Unexpected argument 'chromium'/);
 });
 
 test('asking for help leaves the report of an earlier run in place', async () => {
