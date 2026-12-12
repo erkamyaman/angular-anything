@@ -151,6 +151,8 @@ export function parseCase(text: string, id: string): Case {
   if (!isObject(data.viewport) || !isSize(data.viewport.width) || !isSize(data.viewport.height)) {
     throw new Error('"viewport" needs a "width" and a "height" in whole pixels');
   }
+  const viewportKey = Object.keys(data.viewport).find((name) => name !== 'width' && name !== 'height');
+  if (viewportKey !== undefined) throw new Error(`"viewport" has the key ${JSON.stringify(viewportKey)}, a viewport has width, height`);
   if (!Array.isArray(data.steps)) throw new Error('"steps" must be a list of steps, such as [{ "action": "goto", "path": "/" }]');
   if (data.steps.length === 0) throw new Error('"steps" must hold at least one step');
   data.steps.forEach((step, index) => {
