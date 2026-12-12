@@ -2,7 +2,7 @@
   "format": "angular-anything/lock@0",
   "playwright": "1.65.1",
   "browser": "chromium 159.0.8154.6",
-  "case": "939b93045ebc5bf289ebfa5dc85e783c09289fb3ceff4056bec035309556f800",
+  "case": "adb8249019bd9633fcbc80823694115be125067d7ba260797509bf07040b0b79",
   "files": {
     "01.json": "616528663dc9d793817e2612d171c3d7fbe23c727a7ccccfbdd6d641ed533c78",
     "02.json": "c622e796e58a7a0d595e1968c1bb6ff4b222e9a1000f19e49424ebf7103f6fd9",
@@ -13,5 +13,5 @@
     "recording.json": "5e2f8f2ee8f19546084a567ff760f06ee4b08f069641ef737f019bc0b23cec94",
     "tape.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
   },
-  "root": "49429b9da1cdb80c5b4577bf2a6b482105d49b0c7ef1b8f25c8cc1b536703976"
+  "root": "5dc80f940240da9eb10f633a2dc1b8238e6d1d0876c47aab0dbaf5725cd891f4"
 }
