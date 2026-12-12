@@ -339,20 +339,20 @@ A port that stores `7` where the original stores its random token passes: a stor
 The sample apps are in the repository. Run these from its root. You need Node 24 or newer and pnpm.
 
 ```sh
-pnpm install                            # the tool, the six fixture packages and the three trial packages
+pnpm install                            # the tool, the seven fixture packages and the three trial packages
 pnpm exec playwright install chromium   # the Chromium build that Playwright 1.65.1 expects
 pnpm aa doctor                          # checks Node, the Playwright version and Chromium
 pnpm fixtures:build                     # builds each fixture into fixtures/<name>/dist
 pnpm fixtures:gate                      # gates the built Angular port against the Tasks recordings
 pnpm fixtures:build:blazor              # the Blazor fixture, needs the .NET 11 SDK
 pnpm fixtures:serve                     # serves the fixtures and the mock API
-pnpm fixtures:serve --only svelte4      # serves one: react, vue, angularjs, angular, stub, blazor, svelte or svelte4
+pnpm fixtures:serve --only svelte4      # serves one: react, vue, angularjs, angular, stub, blazor, svelte, svelte4 or solid
 pnpm typecheck
 pnpm test
 pnpm build                              # compiles src into dist, which the package ships (packing runs it)
 ```
 
-The fixture server listens on 127.0.0.1: React on port 4101, Vue on 4102, AngularJS on 4103, Angular on 4104, a stub page with an empty `<main>` on 4105, Blazor WebAssembly on 4106, Svelte 5 on 4107 and Svelte 4 on 4108.
+The fixture server listens on 127.0.0.1: React on port 4101, Vue on 4102, AngularJS on 4103, Angular on 4104, a stub page with an empty `<main>` on 4105, Blazor WebAssembly on 4106, Svelte 5 on 4107, Svelte 4 on 4108 and Solid on 4109.
 
 `pnpm fixtures:gate` finds sources under `recordings/` with cases from the `fixture` suite. It starts the Angular fixture on port 4104 or reuses a server that returns the built Angular index. Each source must pass, and the gate must catch the `?bug=aria` mismatch on one source. The requests use the recordings' tapes, so the Blazor check needs no .NET build. The command writes its reports in a temporary directory and removes it when finished.
 
@@ -369,18 +369,18 @@ pnpm aa gate fixture --source react --url http://localhost:4104 --original-sourc
 pnpm aa drift fixture --source react --url http://localhost:4104 --original-url http://localhost:4101  # which side moved
 ```
 
-The Tasks sources are `react`, `vue`, `angularjs`, `blazor`, `svelte` (Svelte 5 with runes) and `svelte4` (Svelte 4). The seeded bugs are `double-event`, `missing-class`, `aria`, `text`, `request`, `storage`, `focus` and `style`.
+The Tasks sources are `react`, `vue`, `angularjs`, `blazor`, `svelte` (Svelte 5 with runes), `svelte4` (Svelte 4) and `solid` (Solid 1.9, rendered in the browser). The seeded bugs are `double-event`, `missing-class`, `aria`, `text`, `request`, `storage`, `focus` and `style`.
 
 ## What exists so far
 
 - A pnpm workspace with one install for the tool, the fixtures and the trial packages.
 - `src/`, the CLI and the verifier. `doctor`, `record`, `replay`, `gate` and `drift` work.
 - `test/`, the unit tests and end-to-end tests that drive the CLI against small pages.
-- `fixtures/react`, `fixtures/vue`, `fixtures/angularjs`, `fixtures/blazor`, `fixtures/svelte` and `fixtures/svelte4`, the six originals of the Tasks fixture, and `fixtures/angular`, its Angular port. The port misbehaves on purpose when the URL has `?bug=<name>`.
+- `fixtures/react`, `fixtures/vue`, `fixtures/angularjs`, `fixtures/blazor`, `fixtures/svelte`, `fixtures/svelte4` and `fixtures/solid`, the seven originals of the Tasks fixture, and `fixtures/angular`, its Angular port. The port misbehaves on purpose when the URL has `?bug=<name>`.
 - `fixtures/shared/fixture.css`, the stylesheet shared by the Tasks fixtures.
 - `fixtures/server.ts`, which serves the built fixtures and the mock API. `record` asks that API, `gate` and `replay` do not (see "The network tape").
 - `cases/fixture`, nineteen cases for the Tasks fixture.
-- `recordings/react`, `recordings/vue`, `recordings/angularjs`, `recordings/blazor`, `recordings/svelte` and `recordings/svelte4`, the locked recordings of the six originals.
+- `recordings/react`, `recordings/vue`, `recordings/angularjs`, `recordings/blazor`, `recordings/svelte`, `recordings/svelte4` and `recordings/solid`, the locked recordings of the seven originals.
 - `trials/todomvc` and `trials/sonner`, the two trial ports (an original and its Angular port each), with `cases/todomvc`, `cases/sonner`, `recordings/todomvc-react` and `recordings/sonner-react`.
 
 ## Notes

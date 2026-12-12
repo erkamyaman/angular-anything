@@ -1,0 +1,12 @@
+{
+  "format": "angular-anything/lock@0",
+  "playwright": "1.65.1",
+  "browser": "chromium 159.0.8154.6",
+  "case": "e5df62b8d2f24988f3541de71c22fb656cf1f1621791d4bb9ce37bb68aa37ebc",
+  "files": {
+    "01.json": "616528663dc9d793817e2612d171c3d7fbe23c727a7ccccfbdd6d641ed533c78",
+    "recording.json": "10ecd35b4d7ef8575b50adf9cd5825fe40ef4a1e5f12ae2195de295d478722f5",
+    "tape.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "root": "ec29f73961c20a9865978a2a6e286b2d698eb3f4baa72e13555b43076ad5f89f"
+}

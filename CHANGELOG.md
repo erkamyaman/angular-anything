@@ -4,6 +4,7 @@
 
 - An unknown command is named (`unknown command "recrod", did you mean "record"?`) before the usage and still exits 2. `--help` and `-h` after `doctor`, `record`, `replay`, `gate` or `drift` print the usage on stdout and exit 0, and no longer remove `reports/<source>` (#17 by @abedinm).
 - `replay`, `gate` and `drift` take `--case <id>`, which may be given more than once, so one failing case can be run without the whole suite. A name that is not a case of the suite is a usage error that lists the ids, the whole suite is still read, and the summary and `report.json` say which cases ran (#20 by @abedinm).
+- A Solid fixture (`fixtures/solid`, port 4109) writes the Tasks fixture with Solid 1.9 rendered in the browser, and `recordings/solid` is recorded from `cases/fixture`. The Angular fixture passes `gate` against it, and each seeded bug still fails it. A client-rendered Solid page leaves no `data-hk` or `_$HY`, so no mark is dropped (#23 by @luciertanner).
 
 ## 0.3.1 (2026-12-02)
 

@@ -1,0 +1,14 @@
+{
+  "format": "angular-anything/recording@4",
+  "suite": "fixture",
+  "case": "enter-key",
+  "source": "solid",
+  "url": "http://localhost:4109/",
+  "steps": 3,
+  "frames": [
+    4,
+    4,
+    4
+  ],
+  "screenshotNoise": []
+}
