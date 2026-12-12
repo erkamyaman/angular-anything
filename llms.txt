@@ -2,7 +2,7 @@
 
 > Move a web app or library to modern Angular with agents, whatever it is written in (React, Vue, Svelte, AngularJS, Blazor WebAssembly and others), and prove it still behaves the same. The tool records the original in Chromium and fails the Angular port on any difference it compares. It does not write the port: your agent does.
 
-Status: early. Tested on macOS only. Read https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md before relying on it.
+Status: early. CI runs the tool's tests on Ubuntu and macOS. Windows is not covered. Read https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md before relying on it.
 
 Loading and pending UI is never compared (a spinner, a "Loading..." text, a button that is disabled while saving). A request is answered before a step is observed, so a port without that UI passes. Compare it with the original by reading its code.
 
