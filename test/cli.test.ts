@@ -50,9 +50,21 @@ test('--help and -h after a command print the usage on stdout and exit 0', () =>
     const result = run(tmpdir(), ...args);
     assert.equal(result.status, 0, `${args.join(' ')}\n${result.stderr}`);
     assert.match(result.stdout, /^Usage: angular-anything <command>/);
+    assert.match(result.stdout, /-h, --help/);
     assert.equal(result.stderr, '');
   }
   assert.equal(run(tmpdir(), 'nope', '--help').status, 2, 'an unknown command is still unknown');
+});
+
+test('doctor with an argument prints the reason and the usage on stderr and exits 2', () => {
+  for (const args of [['doctor', '--fix'], ['doctor', 'chromium']]) {
+    const result = run(tmpdir(), ...args);
+    assert.equal(result.status, 2, `${args.join(' ')}\n${result.stdout}`);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Usage: angular-anything <command>/);
+  }
+  assert.match(run(tmpdir(), 'doctor', '--fix').stderr, /Unknown option '--fix'/);
+  assert.match(run(tmpdir(), 'doctor', 'chromium').stderr, /Unexpected argument 'chromium'/);
 });
 
 test('asking for help leaves the report of an earlier run in place', async () => {
