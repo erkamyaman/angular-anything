@@ -4,6 +4,7 @@
 
 - An unknown command is named (`unknown command "recrod", did you mean "record"?`) before the usage and still exits 2. `--help` and `-h` after `doctor`, `record`, `replay`, `gate` or `drift` print the usage on stdout and exit 0, and no longer remove `reports/<source>` (#17 by @abedinm).
 - `replay`, `gate` and `drift` take `--case <id>`, which may be given more than once, so one failing case can be run without the whole suite. A name that is not a case of the suite is a usage error that lists the ids, the whole suite is still read, and the summary and `report.json` say which cases ran (#20 by @abedinm).
+- The reference has a "Gate in CI" section with a GitHub Actions workflow that runs `gate` on every push and pull request for a project that uses the published package, and the README links to it (#10 by @luciertanner).
 
 ## 0.3.1 (2026-12-02)
 
