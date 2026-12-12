@@ -62,6 +62,8 @@ test('a broken case is rejected with the reason', () => {
     [(data) => (data.id = 'other'), /"id" must be "every-step", the name of its folder/],
     [(data) => delete data.viewport, /"viewport" needs a "width" and a "height"/],
     [(data) => (data.viewport.width = 0), /"viewport" needs a "width" and a "height"/],
+    [(data) => (data.viewport.deviceScaleFactor = 2), /"viewport" has the key "deviceScaleFactor", a viewport has width, height/],
+    [(data) => (data.viewport.isMobile = true), /"viewport" has the key "isMobile", a viewport has width, height/],
     [(data) => (data.steps = []), /"steps" must hold at least one step/],
     [(data) => data.steps.shift(), /step 1 must be a "goto"/],
     [(data) => (data.steps[0].path = 'index.html'), /step 1 needs a "path" that starts with \//],
