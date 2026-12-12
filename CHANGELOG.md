@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A GitHub Actions workflow (`.github/workflows/test.yml`) runs `pnpm typecheck` and `pnpm test` on every push to `main` and every pull request, on `ubuntu-latest` and `macos-latest` (#28 by @luciertanner).
 - An unknown command is named (`unknown command "recrod", did you mean "record"?`) before the usage and still exits 2. `--help` and `-h` after `doctor`, `record`, `replay`, `gate` or `drift` print the usage on stdout and exit 0, and no longer remove `reports/<source>` (#17 by @abedinm).
 - `replay`, `gate` and `drift` take `--case <id>`, which may be given more than once, so one failing case can be run without the whole suite. A name that is not a case of the suite is a usage error that lists the ids, the whole suite is still read, and the summary and `report.json` say which cases ran (#20 by @abedinm).
 
