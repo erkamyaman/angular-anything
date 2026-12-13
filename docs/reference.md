@@ -252,9 +252,9 @@ jobs:
 
 ## Gate in CI
 
-`gate` is the check to run on every push and pull request, so a change to the Angular port fails the build when it no longer matches the recording. It needs no original and no backend, because the port's `fetch` and XHR requests are answered from the tape.
+`gate` is the check to run on every push and pull request, so a change to the Angular port fails the build when it no longer matches the recording. It needs no original, and no backend for the `fetch` and XHR requests of the port, which are answered from the tape. A page that a case visits on purpose, such as `/api/reset`, is still answered by the port's own server (see "Backend state and error states").
 
-A GitHub Actions workflow for a project that uses the published package. It expects `angular-anything` in the project's `devDependencies`, and `cases/<suite>` and `recordings/<source>` committed next to `package.json`. For another project, change the build and start lines to the ones that build and serve your Angular port, `4200` to its port, and `<suite>` and `<source>` to your suite and source. The `playwright@1.65.1` version has to match the Playwright that your version of `angular-anything` pins (`dependencies` in its `package.json`). The report holds page text and, when screenshots differ, images, so upload it only where that is allowed.
+A GitHub Actions workflow for a project that uses the published package. It expects `angular-anything` in the project's `devDependencies`, a committed `package-lock.json` (`npm ci` needs it; with pnpm or yarn, replace the install lines), and `cases/<suite>` and `recordings/<source>` committed next to `package.json`. For another project, change the build and start lines to the ones that build and serve your Angular port, `4200` to its port, and `<suite>` and `<source>` to your suite and source. The `playwright@1.65.1` version has to match the Playwright that your version of `angular-anything` pins (`dependencies` in its `package.json`). The report holds page text and, when screenshots differ, images, so upload it only where that is allowed.
 
 ```yaml
 name: gate
