@@ -5,7 +5,7 @@ import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const ports = { react: 4101, vue: 4102, angularjs: 4103, angular: 4104, stub: 4105, blazor: 4106, svelte: 4107, svelte4: 4108 };
+const ports = { react: 4101, vue: 4102, angularjs: 4103, angular: 4104, stub: 4105, blazor: 4106, svelte: 4107, svelte4: 4108, solid: 4109 };
 type Name = keyof typeof ports;
 
 const contentTypes: Record<string, string> = {

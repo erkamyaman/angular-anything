@@ -19,7 +19,7 @@ test('invalid fixture server options print usage without a stack trace', () => {
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /^(Unknown option|Option .* argument)/);
     assert.match(result.stderr, /^Usage: pnpm fixtures:serve \[--only <name>\]/m);
-    assert.match(result.stderr, /react, vue, angularjs, angular, stub, blazor, svelte, svelte4/);
+    assert.match(result.stderr, /react, vue, angularjs, angular, stub, blazor, svelte, svelte4, solid/);
     assert.doesNotMatch(result.stderr, /\n\s+at /);
   }
 });

@@ -4,6 +4,7 @@ packages:
   - fixtures/angularjs
   - fixtures/svelte
   - fixtures/svelte4
+  - fixtures/solid
   - fixtures/angular
   - trials/todomvc/angular
   - trials/sonner/react
