@@ -2,7 +2,7 @@
 
 **Status: early, not stable.** The plan for the current milestone is in [SPIKE.md](../SPIKE.md). What was measured is in [SPIKE-RESULTS.md](../SPIKE-RESULTS.md).
 
-Tested on macOS only. Linux is untested. The fixes of 2026-11-27 were reviewed once. What that review found is fixed, and those fixes have not had a second review.
+CI runs `pnpm typecheck` and `pnpm test` on Ubuntu and macOS for every push to `main` and every pull request. The macOS job does not block a merge, because a timing test fails on its runner now and then. Windows is not covered. The fixes of 2026-11-27 were reviewed once. What that review found is fixed, and those fixes have not had a second review.
 
 ## Commands
 
@@ -249,6 +249,42 @@ jobs:
           name: drift-report
           path: reports/
 ```
+
+## Gate in CI
+
+`gate` is the check to run on every push and pull request, so a change to the Angular port fails the build when it no longer matches the recording. It needs no original, and no backend for the `fetch` and XHR requests of the port, which are answered from the tape. A page that a case visits on purpose, such as `/api/reset`, is still answered by the port's own server (see "Backend state and error states").
+
+A GitHub Actions workflow for a project that uses the published package. It expects `angular-anything` in the project's `devDependencies`, a committed `package-lock.json` (`npm ci` needs it; with pnpm or yarn, replace the install lines), and `cases/<suite>` and `recordings/<source>` committed next to `package.json`. For another project, change the build and start lines to the ones that build and serve your Angular port, `4200` to its port, and `<suite>` and `<source>` to your suite and source. The `playwright@1.65.1` version has to match the Playwright that your version of `angular-anything` pins (`dependencies` in its `package.json`). The report holds page text and, when screenshots differ, images, so upload it only where that is allowed.
+
+```yaml
+name: gate
+on:
+  push:
+  pull_request:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright@1.65.1 install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm start &
+          timeout 60 bash -c 'until curl -sf http://localhost:4200 >/dev/null; do sleep 1; done'
+          npx angular-anything gate <suite> --source <source> --url http://localhost:4200
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gate-report
+          path: reports/<source>/
+```
+
+The job fails when `gate` exits 1 (a mismatch or a refused recording) or 2 (a wrong command line). The `timeout` line fails the job when the port has not answered within 60 seconds.
 
 ## Recorded values in the port
 
