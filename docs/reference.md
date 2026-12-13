@@ -250,6 +250,42 @@ jobs:
           path: reports/
 ```
 
+## Gate in CI
+
+`gate` is the check to run on every push and pull request, so a change to the Angular port fails the build when it no longer matches the recording. It needs no original, and no backend for the `fetch` and XHR requests of the port, which are answered from the tape. A page that a case visits on purpose, such as `/api/reset`, is still answered by the port's own server (see "Backend state and error states").
+
+A GitHub Actions workflow for a project that uses the published package. It expects `angular-anything` in the project's `devDependencies`, a committed `package-lock.json` (`npm ci` needs it; with pnpm or yarn, replace the install lines), and `cases/<suite>` and `recordings/<source>` committed next to `package.json`. For another project, change the build and start lines to the ones that build and serve your Angular port, `4200` to its port, and `<suite>` and `<source>` to your suite and source. The `playwright@1.65.1` version has to match the Playwright that your version of `angular-anything` pins (`dependencies` in its `package.json`). The report holds page text and, when screenshots differ, images, so upload it only where that is allowed.
+
+```yaml
+name: gate
+on:
+  push:
+  pull_request:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright@1.65.1 install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm start &
+          timeout 60 bash -c 'until curl -sf http://localhost:4200 >/dev/null; do sleep 1; done'
+          npx angular-anything gate <suite> --source <source> --url http://localhost:4200
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gate-report
+          path: reports/<source>/
+```
+
+The job fails when `gate` exits 1 (a mismatch or a refused recording) or 2 (a wrong command line). The `timeout` line fails the job when the port has not answered within 60 seconds.
+
 ## Recorded values in the port
 
 A port can pass by holding the recorded answers. `gate` looks for that when it is given both `--original-source <dir>` and `--port-source <dir>` (one alone is a usage error, none means no check). The summary of `gate` says when the values were not checked and when the check found nothing. The port source folder must not hold `recordings/` or `cases/`: their files would be read as source of the port and fail the check, so name the source folder of the port and not the root of its project.

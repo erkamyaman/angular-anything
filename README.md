@@ -91,6 +91,8 @@ angular-anything doctor   # prints the command that installs Chromium if it is m
 > [!TIP]
 > **Agents:** read [llms.txt](https://github.com/erkamyaman/angular-anything/blob/main/llms.txt) for the install steps, every command and the porting workflow.
 
+To gate every push and pull request, see the [GitHub Actions example](https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md#gate-in-ci).
+
 Want to see it fail and pass first? The [sample apps](https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md#sample-apps-from-a-clone) run from a clone.
 
 ## How it works
