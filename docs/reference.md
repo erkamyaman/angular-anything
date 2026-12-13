@@ -2,7 +2,7 @@
 
 **Status: early, not stable.** The plan for the current milestone is in [SPIKE.md](../SPIKE.md). What was measured is in [SPIKE-RESULTS.md](../SPIKE-RESULTS.md).
 
-Tested on macOS only. Linux is untested. The fixes of 2026-11-27 were reviewed once. What that review found is fixed, and those fixes have not had a second review.
+CI runs `pnpm typecheck` and `pnpm test` on Ubuntu and macOS for every push to `main` and every pull request. The macOS job does not block a merge, because a timing test fails on its runner now and then. Windows is not covered. The fixes of 2026-11-27 were reviewed once. What that review found is fixed, and those fixes have not had a second review.
 
 ## Commands
 

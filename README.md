@@ -115,7 +115,7 @@ Want to see it fail and pass first? The [sample apps](https://github.com/erkamya
 
 **Secrets.** `record` refuses to save a case in which it detects a secret (`credential`, `jwt`, `pem`, `bearer-or-basic`, `url-password`, `named-value`, `secret-field`). Detection has limits, so record against test data.
 
-**Limits.** Early software, tested on macOS only. Loading and pending UI is never compared, because requests are answered before a step is observed. Read the [reference](https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md) before relying on it.
+**Limits.** Early software. CI runs the tool's tests on Ubuntu and macOS, and Windows is not covered. Loading and pending UI is never compared, because requests are answered before a step is observed. Read the [reference](https://github.com/erkamyaman/angular-anything/blob/main/docs/reference.md) before relying on it.
 
 ## Notes
 
