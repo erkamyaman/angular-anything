@@ -75,7 +75,7 @@ Actions: `goto`, `click`, `dblclick`, `hover`, `check`, `uncheck`, `fill`, `pres
 
 ## Backend state and error states
 
-`record` sends the requests of the first run of each case to the real backend, writes included, and resets nothing. What one case writes is still there in the next case and in the next `record`. The second run of a case gets its `fetch` and XHR answers from the first.
+`record` sends the requests of the first run of each case to the real backend, writes included, and resets nothing. What one case writes is still there in the next case and in the next `record`. The second run of a case gets its `fetch`, XHR and `EventSource` answers from the first.
 
 - Give the test backend a reset address and visit it before the app: `{ "action": "goto", "path": "/api/reset" }` as step 1, then `{ "action": "goto", "path": "/" }`. A `goto` is a page load that is not answered from the recording, in `record` and in `gate`. It must answer with a status below 400 and its page is compared like any step, so the server of the port has to answer that path as the original's does (for example by passing it on to the test backend).
 - The tool cannot fake an answer. To record an error state the test backend must return the error, so it needs a switch, for example `{ "action": "goto", "path": "/api/test/fail?method=POST" }` after the reset. The reset has to turn the switch off again.

@@ -111,10 +111,12 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const blazorFile = (href: string): boolean =>
   /\/_framework\/[^/]+\.(?:wasm|dll|pdb|dat|blat|webcil|json|js|mjs)$/.test(URL.parse(href)?.pathname ?? '');
 
+const TAPED_TYPES = ['fetch', 'xhr', 'eventsource'];
+
 const taped = (request: Request) =>
-  ['fetch', 'xhr'].includes(request.resourceType()) &&
+  TAPED_TYPES.includes(request.resourceType()) &&
   /^https?:/.test(request.url()) &&
-  !(['GET', 'HEAD'].includes(request.method()) && blazorFile(request.url()));
+  !(request.resourceType() !== 'eventsource' && ['GET', 'HEAD'].includes(request.method()) && blazorFile(request.url()));
 
 const asked = (request: Request, base: URL): Asked => ({
   method: request.method(),
@@ -919,7 +921,7 @@ export async function runCase(
       const passes =
         log.sent.has(request) ||
         log.synchronous.has(`${request.method()} ${request.url()}`) ||
-        (log.navigation !== undefined && !['fetch', 'xhr'].includes(request.resourceType()));
+        (log.navigation !== undefined && !TAPED_TYPES.includes(request.resourceType()));
       if (!passes) await new Promise<void>((resolve) => log.held.set(request, resolve));
       if (closed) return;
       if (taped(request)) await answer(route, request);

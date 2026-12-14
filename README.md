@@ -111,7 +111,7 @@ Want to see it fail and pass first? The [sample apps](https://github.com/erkamya
 
 **What is compared.** After each step: the accessibility tree, the DOM, computed styles, events, requests that change data, `localStorage`, the URL, the title, focus, dialogs and windows. Sizes and positions are compared when the original runs alongside. Screenshots are reported and never fail the gate.
 
-**No backend needed to check.** Requests the original made with `fetch` or XMLHttpRequest are recorded and answered from that recording.
+**No backend needed to check.** Requests the original made with `fetch`, XMLHttpRequest or `EventSource` are recorded and answered from that recording.
 
 **Secrets.** `record` refuses to save a case in which it detects a secret (`credential`, `jwt`, `pem`, `bearer-or-basic`, `url-password`, `named-value`, `secret-field`). Detection has limits, so record against test data.
 

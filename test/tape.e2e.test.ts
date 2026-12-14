@@ -197,6 +197,18 @@ document.body.append(Object.assign(new Image(), { src: '/slow.gif', alt: '' }));
   ),
   '/socket': doc(`<button id="go">Go</button>`, `on('go', () => { new WebSocket('ws://' + location.host + '/api/socket?key=socketvalue'); });`),
   '/stream': doc(`<button id="go">Go</button>`, `on('go', () => { new EventSource('/api/stream?key=streamvalue'); });`),
+  '/events': doc(
+    `<ul id="out" aria-label="Events"></ul><button id="go">Go</button>`,
+    `on('go', () => {
+  const key = v === 'other' ? 'othervalue' : v === 'again' ? 'again' : 'eventvalue';
+  const base = v === 'foreign' ? 'http://localhost:' + location.port : '';
+  const source = new EventSource(v === 'framework' ? '/_framework/feed.json' : base + '/api/events?key=' + key);
+  source.onmessage = (event) => {
+    $('out').append(Object.assign(document.createElement('li'), { textContent: event.data }));
+    if (event.data === 'last') source.close();
+  };
+});`,
+  ),
   '/stream-fetch': doc(`<button id="go">Go</button>`, `on('go', () => { fetch('/api/stream?key=streamvalue').then((r) => r.text()); });`),
   '/foreign': doc(
     `<button id="go">Go</button>`,
@@ -304,6 +316,7 @@ let items: string[] = [];
 let job = 0;
 let ids = 0;
 let written = false;
+let streams = 0;
 
 function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, search, searchParams } = new URL(request.url!, 'http://localhost');
@@ -326,6 +339,11 @@ function api(request: IncomingMessage, response: ServerResponse) {
     if (pathname === '/api/written') return void json(written ? 'new' : 'old');
     if (pathname === '/api/bytes') return void response.writeHead(200, { 'content-type': 'application/octet-stream' }).end(Buffer.from([0, 255, 128]));
     if (pathname === '/api/headers') return void response.writeHead(204).end();
+    if (pathname === '/api/events') {
+      const first = searchParams.get('key') === 'again' && streams++ === 0;
+      const body = first ? 'retry: 50\ndata: one\n\n' : 'data: one\n\ndata: two\n\ndata: last\n\n';
+      return void response.writeHead(200, { 'content-type': 'text/event-stream' }).end(body);
+    }
     if (pathname === '/api/stream') return void response.writeHead(200, { 'content-type': 'text/event-stream' }).write('data: 1\n\n');
     if (pathname === '/api/cookie') return void response.writeHead(200, { 'set-cookie': 'sid=cookievalue' }).end();
     if (pathname === '/api/redirect') return void response.writeHead(302, { location: 'http://elsewhere.test/api/echo?to=targetvalue' }).end();
@@ -410,6 +428,7 @@ function reset(state: { items?: string[] } = {}) {
   items = state.items ?? ['Bread'];
   job = 0;
   written = false;
+  streams = 0;
 }
 
 const record = (name: string, variant = '') => {
@@ -789,11 +808,65 @@ test('gate fails the step of a port that opens a WebSocket', async () => {
   assert.match(result.output, /step 2 of 2[\s\S]*tape WebSocket ws:\/\/127\.0\.0\.1:\d+\/api\/socket/);
 });
 
+test('an event stream that the server closes is taped like a fetch, and gate needs no backend for it', async () => {
+  await suite('events', '/events', [click('Go')]);
+  const recorded = await record('events');
+  assert.equal(recorded.status, 0, recorded.output);
+  const tape = await tapeOf('events');
+  assert.deepEqual(
+    tape.map((entry: any) => [entry.step, entry.method, entry.url.path.join('/'), entry.url.query, entry.answer.status, entry.answer.headers['content-type'], entry.answer.body]),
+    [[2, 'GET', 'api/events', { key: ['eventvalue'] }, 200, 'text/event-stream', 'data: one\n\ndata: two\n\ndata: last\n\n']],
+  );
+  const observation = JSON.parse(await readFile(file('events', '02.json'), 'utf8'));
+  assert.equal(observation.effects.requests.length, 0);
+  assert.equal(JSON.stringify(observation.dom).includes('two'), true);
+  await passes('events');
+  await passes('events', '', '--original-url', url);
+});
+
+test('a port whose EventSource asks for another path or query fails the step, and one to another origin is refused', async () => {
+  assert.equal((await record('events')).status, 0);
+  await fails('events', 'other', 'tape GET /api/events?key=othervalue', 'the tape does not hold it');
+  await fails('events', 'foreign', 'tape GET http://localhost:', 'the tape does not hold it');
+  reset();
+  const refusal = await record('events', 'foreign');
+  assert.equal(refusal.status, 1, refusal.output);
+  assert.match(refusal.output, /the page sends a request to another origin: GET http:\/\/localhost:\d+\/api\/events$/m);
+  assert.doesNotMatch(refusal.output, /eventvalue/);
+  assert.equal(await exists(file('events')), false);
+});
+
+test('the reconnect of an event stream is a request of its own, answered from the tape in order', { timeout: 120_000 }, async () => {
+  reset();
+  await suite('again', '/events', [click('Go')]);
+  const recorded = await record('again', 'again');
+  assert.equal(recorded.status, 0, recorded.output);
+  const tape = await tapeOf('again');
+  assert.deepEqual(
+    tape.map((entry: any) => [entry.step, entry.url.path.join('/'), entry.answer.body]),
+    [
+      [2, 'api/events', 'retry: 50\ndata: one\n\n'],
+      [2, 'api/events', 'data: one\n\ndata: two\n\ndata: last\n\n'],
+    ],
+  );
+  await passes('again', 'again');
+});
+
+test('an EventSource to a file that looks like a Blazor runtime file is still taped', async () => {
+  reset();
+  pages['/_framework/feed.json'] = '';
+  await suite('framework-events', '/events', [click('Go')]);
+  const recorded = await record('framework-events', 'framework');
+  assert.equal(recorded.status, 0, recorded.output);
+  assert.deepEqual((await tapeOf('framework-events')).map((entry: any) => [entry.step, entry.url.path.join('/')]), [[2, '_framework/feed.json']]);
+  await passes('framework-events', 'framework');
+});
+
 test('a finding of a step that fails is in the error of the case', async () => {
   await suite('stuck', '/stuck', [click('Go')]);
   pages['/stuck'] = doc(
     `<button id="go">Go</button>`,
-    `if (v === 'stuck') on('go', () => { fetch('/api/unknown').catch(() => { $('go').remove(); new EventSource('/api/stream'); }); });`,
+    `if (v === 'stuck') on('go', () => { fetch('/api/unknown').catch(() => { $('go').remove(); document.head.append(Object.assign(document.createElement('script'), { src: '/api/stream' })); }); });`,
   );
   assert.equal((await record('stuck')).status, 0);
   const result = await run('gate', 'stuck', '--source', 'stuck', '--url', `${url}/?v=stuck`);
