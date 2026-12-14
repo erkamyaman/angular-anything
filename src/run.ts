@@ -116,7 +116,7 @@ const TAPED_TYPES = ['fetch', 'xhr', 'eventsource'];
 const taped = (request: Request) =>
   TAPED_TYPES.includes(request.resourceType()) &&
   /^https?:/.test(request.url()) &&
-  !(['GET', 'HEAD'].includes(request.method()) && blazorFile(request.url()));
+  !(request.resourceType() !== 'eventsource' && ['GET', 'HEAD'].includes(request.method()) && blazorFile(request.url()));
 
 const asked = (request: Request, base: URL): Asked => ({
   method: request.method(),

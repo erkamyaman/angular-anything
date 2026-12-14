@@ -202,7 +202,7 @@ document.body.append(Object.assign(new Image(), { src: '/slow.gif', alt: '' }));
     `on('go', () => {
   const key = v === 'other' ? 'othervalue' : v === 'again' ? 'again' : 'eventvalue';
   const base = v === 'foreign' ? 'http://localhost:' + location.port : '';
-  const source = new EventSource(base + '/api/events?key=' + key);
+  const source = new EventSource(v === 'framework' ? '/_framework/feed.json' : base + '/api/events?key=' + key);
   source.onmessage = (event) => {
     $('out').append(Object.assign(document.createElement('li'), { textContent: event.data }));
     if (event.data === 'last') source.close();
@@ -852,11 +852,21 @@ test('the reconnect of an event stream is a request of its own, answered from th
   await passes('again', 'again');
 });
 
+test('an EventSource to a file that looks like a Blazor runtime file is still taped', async () => {
+  reset();
+  pages['/_framework/feed.json'] = '';
+  await suite('framework-events', '/events', [click('Go')]);
+  const recorded = await record('framework-events', 'framework');
+  assert.equal(recorded.status, 0, recorded.output);
+  assert.deepEqual((await tapeOf('framework-events')).map((entry: any) => [entry.step, entry.url.path.join('/')]), [[2, '_framework/feed.json']]);
+  await passes('framework-events', 'framework');
+});
+
 test('a finding of a step that fails is in the error of the case', async () => {
   await suite('stuck', '/stuck', [click('Go')]);
   pages['/stuck'] = doc(
     `<button id="go">Go</button>`,
-    `if (v === 'stuck') on('go', () => { fetch('/api/unknown').catch(() => { $('go').remove(); new EventSource('/api/stream'); }); });`,
+    `if (v === 'stuck') on('go', () => { fetch('/api/unknown').catch(() => { $('go').remove(); document.head.append(Object.assign(document.createElement('script'), { src: '/api/stream' })); }); });`,
   );
   assert.equal((await record('stuck')).status, 0);
   const result = await run('gate', 'stuck', '--source', 'stuck', '--url', `${url}/?v=stuck`);
