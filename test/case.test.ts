@@ -59,6 +59,7 @@ test('a case with every kind of step is accepted and described', () => {
 test('a broken case is rejected with the reason', () => {
   const broken: [(data: Record<string, any>) => void, RegExp][] = [
     [(data) => (data.format = 'angular-anything/case@0'), /"format" must be "angular-anything\/case@1"/],
+    [(data) => (data.description = 5), /"description" must be a string/],
     [(data) => (data.id = 'other'), /"id" must be "every-step", the name of its folder/],
     [(data) => delete data.viewport, /"viewport" needs a "width" and a "height"/],
     [(data) => (data.viewport.width = 0), /"viewport" needs a "width" and a "height"/],
