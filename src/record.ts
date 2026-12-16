@@ -102,7 +102,7 @@ export async function record({ root, suite, source, url }: Options): Promise<num
     for (const entry of cases.length === 0 ? [] : await readdir(stored, { withFileTypes: true }).catch(() => [])) {
       if (!entry.isDirectory() || known.has(entry.name)) continue;
       const old: Partial<Recording> = await readFile(join(stored, entry.name, RECORDING_FILE), 'utf8')
-        .then(JSON.parse)
+        .then((text) => JSON.parse(text) ?? {})
         .catch(() => ({}));
       if (old.suite !== suite) continue;
       await rm(join(stored, entry.name), { recursive: true, force: true });
