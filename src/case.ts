@@ -147,6 +147,7 @@ export function parseCase(text: string, id: string): Case {
   if (data.format !== CASE_FORMAT) throw new Error(`"format" must be "${CASE_FORMAT}"`);
   const unknown = Object.keys(data).find((name) => !CASE_KEYS.includes(name));
   if (unknown !== undefined) throw new Error(`the key ${JSON.stringify(unknown)} is not known, a case has ${CASE_KEYS.join(', ')}`);
+  if ('description' in data && typeof data.description !== 'string') throw new Error('"description" must be a string');
   if (data.id !== id) throw new Error(`"id" must be "${id}", the name of its folder`);
   if (!isObject(data.viewport) || !isSize(data.viewport.width) || !isSize(data.viewport.height)) {
     throw new Error('"viewport" needs a "width" and a "height" in whole pixels');
