@@ -205,7 +205,7 @@ export const describeTarget = (target: Target): string =>
 const NAMED_KEY =
   /^((Shift|Control|Alt|Meta|ControlOrMeta)\+)*(Enter|Tab|Escape|Space|Backspace|Delete|Insert|Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown|F\d{1,2}|Shift|Control|Alt|Meta)$/;
 
-// The names of the US keyboard layout of Playwright 1.65.1, which does not export them, and the
+// The names of the US keyboard layout of Playwright 1.66.1, which does not export them, and the
 // names it adds for Shift, Control, Alt and Meta. Also a key: a printable ASCII character, or a line break.
 export const KEY_NAMES: ReadonlySet<string> = new Set([
   'Escape', 'Backspace', 'Tab', 'Enter', 'Space', 'CapsLock', 'AltGraph', 'ContextMenu',

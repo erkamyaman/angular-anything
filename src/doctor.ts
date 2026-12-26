@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import playwrightPackage from 'playwright/package.json' with { type: 'json' };
 
-export const PLAYWRIGHT_VERSION = '1.65.1';
+export const PLAYWRIGHT_VERSION = '1.66.1';
 const INSTALLER = join(dirname(fileURLToPath(import.meta.resolve('playwright/package.json'))), 'cli.js');
 
 export type Found = {
