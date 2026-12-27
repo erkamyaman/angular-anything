@@ -206,6 +206,14 @@ export function initPage(): void {
     if (turned()) page.__aaTurned?.();
   });
 
+  // A navigation can start inside the input handler, before the mutation
+  // observer has told the recorder to abort the request.
+  window.navigation?.addEventListener('navigate', (event) => {
+    if (!turned()) return;
+    event.preventDefault();
+    page.__aaTurned?.();
+  });
+
   const reaching = (event: Event) => {
     const typing = page.__aaTyping;
     if (!typing || !event.isTrusted) return;
