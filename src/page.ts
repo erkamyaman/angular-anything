@@ -496,6 +496,11 @@ export async function restPage(): Promise<string> {
         if (moved === '' || moved === 'the DOM') moved = 'a held animation';
         animation.pause();
         animation.currentTime = 0;
+      } else if (animation.pending) {
+        // Pending is also "running". Wait for a frame after the actual start
+        // before finishing, so animationstart handlers can subscribe to the end.
+        page.__aaSeen.delete(animation);
+        moved = 'an animation';
       } else if (!page.__aaSeen.has(animation)) {
         page.__aaSeen.add(animation);
         moved = 'an animation';

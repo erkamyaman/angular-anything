@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import type { Browser } from 'playwright';
 import type { Case } from '../src/case.ts';
-import { runCase } from '../src/run.ts';
+import { runCase, stablePixels } from '../src/run.ts';
 
 const doc = (body: string, script = '', css = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Observe</title>
 <style>body { margin: 0; font: 16px/20px sans-serif; } ${css}</style></head>
@@ -200,4 +200,15 @@ test('the font of a page that names none is the same on every machine, also afte
     assert.equal(step.observation.style['html[1]'].style['font-family'], '"Times New Roman"');
     assert.equal(step.observation.style['html[1]/body[1]/main[1]/p[1]'].style['font-family'], 'Times');
   }
+});
+
+test('a paused canvas repaint must stabilize again after each change', async () => {
+  const sample = async (canvas: boolean, deadline = Infinity) => {
+    const paints = [0, 0, 0, 1, 1, 2, 2, 2, 2];
+    const shot = await stablePixels(canvas, deadline, async () => Buffer.from([paints.shift()!]));
+    return [shot[0], paints.length];
+  };
+  assert.deepEqual(await sample(true), [2, 0]);
+  assert.deepEqual(await sample(false), [0, 7]);
+  assert.deepEqual(await sample(true, 0), [0, 7]);
 });

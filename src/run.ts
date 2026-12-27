@@ -547,12 +547,24 @@ async function survive<T>(log: Log, base: URL, work: () => Promise<T>): Promise<
 
 async function stableScreenshot(page: Page, log: Log, base: URL): Promise<Buffer> {
   const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  let previous = await survive(log, base, () => page.screenshot());
-  for (;;) {
-    await pause(QUIET_MS);
-    await survive(log, base, () => page.evaluate(browserFrame));
-    const current = await survive(log, base, () => page.screenshot());
-    if (current.equals(previous) || Date.now() > deadline) return current;
+  // A canvas worker can miss a paint without changing any observed DOM.
+  const canvas = await survive(log, base, () => page.locator('canvas').count());
+  return stablePixels(canvas > 0, deadline, async (first) => {
+    if (!first) {
+      await pause(QUIET_MS);
+      await survive(log, base, () => page.evaluate(browserFrame));
+    }
+    return survive(log, base, () => page.screenshot());
+  });
+}
+
+export async function stablePixels(canvas: boolean, deadline: number, capture: (first: boolean) => Promise<Buffer>): Promise<Buffer> {
+  const needed = canvas ? 4 : 2;
+  let previous = await capture(true);
+  for (let equal = 1; ; ) {
+    const current = await capture(false);
+    equal = current.equals(previous) ? equal + 1 : 1;
+    if (equal === needed || Date.now() > deadline) return current;
     previous = current;
   }
 }
