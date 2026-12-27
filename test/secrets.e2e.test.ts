@@ -10,6 +10,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import type { Case } from '../src/case.ts';
+import { initPage, watchTyping } from '../src/page.ts';
 import { launchBrowser, runCase } from '../src/run.ts';
 import { newSeen } from '../src/secrets.ts';
 
@@ -197,6 +198,11 @@ if (v === 'typed') {
     `const v = query.get('v');
 const field = $('pass');
 field.addEventListener('input', () => {
+  if (v === 'fragment') {
+    if (field.value.length > 1) field.type = 'password';
+    location.hash = String(field.value.length);
+    return;
+  }
   field.type = 'password';
   if (v === 'sync') {
     const request = new XMLHttpRequest();
@@ -731,6 +737,20 @@ test('a field that turns secret in its input handler is refused, also when the h
     await suite(`turns-${kind}`, `/turns?v=${kind}`, [fill('Passphrase')]);
     await refused(`turns-${kind}`, typed, 'step 2, the case types into a password, one-time code or card field: textbox "Passphrase"');
     assert.equal(logins, 0, kind);
+  }
+});
+
+test('a navigation during input stops in the page only when the field turns secret', async () => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addInitScript(initPage);
+    await page.goto(url + '/turns?v=fragment');
+    await page.evaluate(watchTyping);
+    await page.locator('input').pressSequentially('ab');
+    assert.equal(new URL(page.url()).hash, '#1');
+  } finally {
+    await browser.close();
   }
 });
 
