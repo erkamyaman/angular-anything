@@ -250,7 +250,7 @@ export async function replay(options: Replaying): Promise<number> {
       for (const entry of await readdir(recordings, { withFileTypes: true }).catch(() => [])) {
         if (!entry.isDirectory() || ids.has(entry.name)) continue;
         const recording: Partial<Recording> = await readFile(join(recordings, entry.name, RECORDING_FILE), 'utf8')
-          .then(JSON.parse)
+          .then((text) => JSON.parse(text) ?? {})
           .catch(() => ({}));
         if (recording.suite !== undefined && recording.suite !== suite) continue;
         const lock = [`the suite ${suite} has no case for this recording`];

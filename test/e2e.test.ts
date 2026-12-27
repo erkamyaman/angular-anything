@@ -506,6 +506,16 @@ test('gate fails when a recording of the suite has no case any more', async () =
   } finally {
     await rm(unreadable, { recursive: true });
   }
+  const blank = join(root, 'recordings', 'original', 'blank');
+  await mkdir(blank);
+  await writeFile(join(blank, 'recording.json'), 'null');
+  try {
+    const { status, output } = await gate(port);
+    assert.equal(status, 1, output);
+    assert.match(output, /^FAIL {2}blank\n {6}lock: the suite tiny has no case for this recording$/m);
+  } finally {
+    await rm(blank, { recursive: true });
+  }
 });
 
 test('record removes the recording of a case that the suite no longer has and keeps those of other suites', async () => {
@@ -524,6 +534,12 @@ test('record removes the recording of a case that the suite no longer has and ke
   assert.match(second.output, /^removed the recording of "gone", the suite orphan has no such case$/m);
   assert.equal(await exists(join(directory, 'gone')), false);
   assert.equal(await exists(join(directory, 'foreign')), true);
+  await mkdir(join(directory, 'blank'));
+  await writeFile(join(directory, 'blank', 'recording.json'), 'null');
+  const third = await run('record', 'orphan', '--source', 'orphans', '--url', empty);
+  assert.equal(third.status, 0, third.output);
+  assert.equal(await exists(join(directory, 'blank')), true, 'a recording.json that holds null has no suite to match');
+  await rm(join(directory, 'blank'), { recursive: true });
   assert.equal(await exists(join(directory, 'save', 'lock.json')), true);
   assert.equal((await run('gate', 'orphan', '--source', 'orphans', '--url', empty)).status, 0);
 
