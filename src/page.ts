@@ -309,7 +309,13 @@ export function initPage(): void {
 
   const fetch = window.fetch;
   window.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
-    const answer = fetch.apply(this, args);
+    // A field can turn secret and be reset in the same callback, before
+    // the mutation observer runs. Refuse before handing anything to fetch.
+    const secret = turned();
+    if (secret) page.__aaTurned?.();
+    const answer = secret
+      ? Promise.reject<Response>(new DOMException('angular-anything does not send after typing reached a secret field', 'NetworkError'))
+      : fetch.apply(this, args);
     answer.then((response) => response.clone().arrayBuffer()).catch(() => {});
     return answer;
   } as typeof fetch;

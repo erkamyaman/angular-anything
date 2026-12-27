@@ -242,10 +242,11 @@ const turn = () => {
   fetch('/api/login', { method: 'POST', body: field.value }).catch(() => {});
   field.value = '';
   if (v === 'back') setTimeout(() => (field.type = 'text'), 20);
+  if (v === 'same-frame') field.type = 'text';
 };
 field.addEventListener('input', () => {
   if (v === 'timer' || v === 'back') setTimeout(turn, 100);
-  if (v === 'frame') requestAnimationFrame(turn);
+  if (v === 'frame' || v === 'same-frame') requestAnimationFrame(turn);
   if (v === 'answer') fetch('/api/ping').then(turn);
 }, { once: true });`,
   ),
@@ -863,7 +864,7 @@ test('no message of a failed run holds the query of --url or of a navigation', {
 });
 
 test('a field that turns secret later in the typing step is refused and sends nothing', { timeout: 120_000 }, async () => {
-  for (const kind of ['timer', 'frame', 'answer', 'back']) {
+  for (const kind of ['timer', 'frame', 'answer', 'back', 'same-frame']) {
     logins = 0;
     await suite(`later-${kind}`, `/turns-later?v=${kind}`, [fill('Passphrase')]);
     await refused(`later-${kind}`, typed, 'step 2, the case types into a password, one-time code or card field: textbox "Passphrase"');

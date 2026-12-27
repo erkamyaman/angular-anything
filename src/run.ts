@@ -857,6 +857,7 @@ export async function runCase(
         'sec-fetch-site': 'same-origin',
       };
       if (headers.cookie === undefined && (await context.cookies(request.url())).length > 0) headers.cookie = '';
+      if (closed || turned) return null;
       let response = await route.fetch({ maxRedirects: 0, timeout: 0, headers });
       let target = new URL(request.url());
       let method = request.method();
@@ -874,6 +875,7 @@ export async function runCase(
         const dropped = method === 'GET' ? { postData: Buffer.alloc(0) } : {};
         const { cookie, ...others } = headers;
         const sending = cookie === '' ? headers : others;
+        if (closed || turned) return null;
         response = await route.fetch({ maxRedirects: 0, timeout: 0, headers: sending, url: target.href, method, ...dropped });
       }
       const body = await response.body();
@@ -936,6 +938,11 @@ export async function runCase(
         (log.navigation !== undefined && !TAPED_TYPES.includes(request.resourceType()));
       if (!passes) await new Promise<void>((resolve) => log.held.set(request, resolve));
       if (closed) return;
+      // A refusal can arrive while this request waits for its turn.
+      if (turned) {
+        await route.abort().catch(() => {});
+        return;
+      }
       if (taped(request)) await answer(route, request);
       else if (play && request.resourceType() === 'ping') await route.abort().catch(() => {});
       else await route.continue().catch(() => {});
