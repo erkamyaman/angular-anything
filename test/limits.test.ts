@@ -51,7 +51,9 @@ document.getElementById('start').addEventListener('click', () => {
 });`),
   '/worker-fetch': page(`
 document.getElementById('start').addEventListener('click', () => {
-  const source = 'setInterval(() => fetch(location.origin + "/api/n"), 20);';
+  // The recorder holds requests during a probe. Cancel each outstanding
+  // poll before starting another so the fixture cannot saturate its queue.
+  const source = 'setInterval(() => fetch(location.origin + "/api/n", { signal: AbortSignal.timeout(10) }).catch(() => {}), 20);';
   new Worker(URL.createObjectURL(new Blob([source])));
 });`),
   '/worker-attribute': page(`
@@ -70,6 +72,8 @@ document.getElementById('start').addEventListener('click', () => {
   };
 });`),
   '/worker': page(`
+// Keep this a DOM-only change even when the counter gains a digit.
+out.style.cssText = 'display: inline-block; width: 12em';
 document.getElementById('start').addEventListener('click', () => {
   const source = 'let n = 0; setInterval(() => postMessage(++n), 20);';
   new Worker(URL.createObjectURL(new Blob([source]))).onmessage = ({ data }) => {

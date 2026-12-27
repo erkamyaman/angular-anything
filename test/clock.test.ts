@@ -945,3 +945,30 @@ test('an animation that the page scrubs by hand or ties to the scroll position i
   assert.equal(longhand(loaded, `${main}/div[1]`, 'width'), '0px');
   assert.ok(Math.abs(parseFloat(longhand(scrolled, `${main}/div[1]`, 'width') ?? '') - 200) < 1);
 });
+
+test('a pending animation still gets a browser frame after it starts before the runner finishes it', async () => {
+  const context = await browser.newContext();
+  try {
+    await context.addInitScript(initPage);
+    const tab = await context.newPage();
+    await tab.goto(base.href);
+    const states = await tab.evaluate(`(async () => {
+      const rest = ${restPage};
+      const animation = document.body.animate([{ opacity: 0 }, { opacity: 1 }], 60_000);
+      // Simulate a compositor that needs two frames to start the animation.
+      Object.defineProperty(animation, 'pending', { configurable: true, value: true });
+      await rest();
+      await rest();
+      const pending = animation.playState;
+      delete animation.pending;
+      await animation.ready;
+      await rest();
+      const started = animation.playState;
+      await rest();
+      return [pending, started, animation.playState];
+    })()`);
+    assert.deepEqual(states, ['running', 'running', 'finished']);
+  } finally {
+    await context.close();
+  }
+});
