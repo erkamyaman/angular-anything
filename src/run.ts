@@ -547,12 +547,24 @@ async function survive<T>(log: Log, base: URL, work: () => Promise<T>): Promise<
 
 async function stableScreenshot(page: Page, log: Log, base: URL): Promise<Buffer> {
   const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  let previous = await survive(log, base, () => page.screenshot());
-  for (;;) {
-    await pause(QUIET_MS);
-    await survive(log, base, () => page.evaluate(browserFrame));
-    const current = await survive(log, base, () => page.screenshot());
-    if (current.equals(previous) || Date.now() > deadline) return current;
+  // A canvas worker can miss a paint without changing any observed DOM.
+  const canvas = await survive(log, base, () => page.locator('canvas').count());
+  return stablePixels(canvas > 0, deadline, async (first) => {
+    if (!first) {
+      await pause(QUIET_MS);
+      await survive(log, base, () => page.evaluate(browserFrame));
+    }
+    return survive(log, base, () => page.screenshot());
+  });
+}
+
+export async function stablePixels(canvas: boolean, deadline: number, capture: (first: boolean) => Promise<Buffer>): Promise<Buffer> {
+  const needed = canvas ? 4 : 2;
+  let previous = await capture(true);
+  for (let equal = 1; ; ) {
+    const current = await capture(false);
+    equal = current.equals(previous) ? equal + 1 : 1;
+    if (equal === needed || Date.now() > deadline) return current;
     previous = current;
   }
 }
@@ -845,6 +857,7 @@ export async function runCase(
         'sec-fetch-site': 'same-origin',
       };
       if (headers.cookie === undefined && (await context.cookies(request.url())).length > 0) headers.cookie = '';
+      if (closed || turned) return null;
       let response = await route.fetch({ maxRedirects: 0, timeout: 0, headers });
       let target = new URL(request.url());
       let method = request.method();
@@ -862,6 +875,7 @@ export async function runCase(
         const dropped = method === 'GET' ? { postData: Buffer.alloc(0) } : {};
         const { cookie, ...others } = headers;
         const sending = cookie === '' ? headers : others;
+        if (closed || turned) return null;
         response = await route.fetch({ maxRedirects: 0, timeout: 0, headers: sending, url: target.href, method, ...dropped });
       }
       const body = await response.body();
@@ -924,6 +938,11 @@ export async function runCase(
         (log.navigation !== undefined && !TAPED_TYPES.includes(request.resourceType()));
       if (!passes) await new Promise<void>((resolve) => log.held.set(request, resolve));
       if (closed) return;
+      // A refusal can arrive while this request waits for its turn.
+      if (turned) {
+        await route.abort().catch(() => {});
+        return;
+      }
       if (taped(request)) await answer(route, request);
       else if (play && request.resourceType() === 'ping') await route.abort().catch(() => {});
       else await route.continue().catch(() => {});

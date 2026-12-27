@@ -309,7 +309,13 @@ export function initPage(): void {
 
   const fetch = window.fetch;
   window.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
-    const answer = fetch.apply(this, args);
+    // A field can turn secret and be reset in the same callback, before
+    // the mutation observer runs. Refuse before handing anything to fetch.
+    const secret = turned();
+    if (secret) page.__aaTurned?.();
+    const answer = secret
+      ? Promise.reject<Response>(new DOMException('angular-anything does not send after typing reached a secret field', 'NetworkError'))
+      : fetch.apply(this, args);
     answer.then((response) => response.clone().arrayBuffer()).catch(() => {});
     return answer;
   } as typeof fetch;
@@ -496,6 +502,11 @@ export async function restPage(): Promise<string> {
         if (moved === '' || moved === 'the DOM') moved = 'a held animation';
         animation.pause();
         animation.currentTime = 0;
+      } else if (animation.pending) {
+        // Pending is also "running". Wait for a frame after the actual start
+        // before finishing, so animationstart handlers can subscribe to the end.
+        page.__aaSeen.delete(animation);
+        moved = 'an animation';
       } else if (!page.__aaSeen.has(animation)) {
         page.__aaSeen.add(animation);
         moved = 'an animation';
