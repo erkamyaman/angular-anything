@@ -28,7 +28,7 @@ test('doctor exits 0 when Node, Playwright and Chromium are what it needs', asyn
   assert.equal(code, 0);
   assert.deepEqual(lines, [
     'ok    Node 24.15.0 (needs 24 or newer)',
-    'ok    Playwright 1.65.1 (needs exactly 1.65.1)',
+    'ok    Playwright 1.66.1 (needs exactly 1.66.1)',
     'ok    Chromium 159.0.8154.6 launches headless and loads a page',
   ]);
 });
@@ -40,7 +40,7 @@ test('doctor exits 1 for an old Node, another Playwright, a browser that does no
 
   const other = await check({ ...good, playwright: '1.66.0' });
   assert.equal(other.code, 1);
-  assert.equal(other.lines[1], 'FAIL  Playwright 1.66.0 (needs exactly 1.65.1)');
+  assert.equal(other.lines[1], 'FAIL  Playwright 1.66.0 (needs exactly 1.66.1)');
 
   const missing = await check({
     ...good,
